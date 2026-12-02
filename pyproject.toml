@@ -57,7 +57,14 @@ target-version = "py312"
 extend-exclude = ["*/migrations/*"]
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B", "RUF"]
+select = [
+  "E", "F", "I", "UP", "B", "RUF",
+  "C4", "DJ", "DTZ", "ERA", "FLY", "G", "ISC", "LOG", "PERF", "PGH", "PIE", "RET", "RSE", "T20", "TID",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Its log is how `make webhook` shows each delivery.
+"dev/stack/webhook_receiver.py" = ["T201"]
 
 [tool.ruff.format]
 quote-style = "single"

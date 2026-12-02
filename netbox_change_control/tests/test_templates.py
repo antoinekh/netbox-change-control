@@ -48,13 +48,13 @@ TABLER_BADGE_COLOURS = {
 
 class BadgeColourTest(TestCase):
     def test_every_badge_colour_is_one_tabler_ships(self):
-        offenders = []
-        for template in TEMPLATE_DIR.rglob('*.html'):
-            for colour in re.findall(r'text-bg-([a-z]+)', template.read_text()):
-                if colour not in TABLER_BADGE_COLOURS:
-                    offenders.append(f'{template.relative_to(TEMPLATE_DIR)}: text-bg-{colour}')
-
-        self.assertEqual(sorted(set(offenders)), [], 'badge colours NetBox does not define')
+        offenders = {
+            f'{template.relative_to(TEMPLATE_DIR)}: text-bg-{colour}'
+            for template in TEMPLATE_DIR.rglob('*.html')
+            for colour in re.findall(r'text-bg-([a-z]+)', template.read_text())
+            if colour not in TABLER_BADGE_COLOURS
+        }
+        self.assertEqual(sorted(offenders), [], 'badge colours NetBox does not define')
 
 
 def grant_reviewer(user):

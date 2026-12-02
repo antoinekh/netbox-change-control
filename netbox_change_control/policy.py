@@ -102,9 +102,7 @@ class PolicyEvaluation:
         approval of 1" underneath says the same thing twice. A rejection, a stale review or
         the absence of any rule is not visible in that table, so it belongs here.
         """
-        messages = []
-        for review in self.rejections:
-            messages.append(f'{review.reviewer} requested changes.')
+        messages = [f'{review.reviewer} requested changes.' for review in self.rejections]
         if self.stale:
             names = ', '.join(str(r.reviewer) for r in self.stale)
             messages.append(

@@ -21,7 +21,7 @@ ROW = re.compile(r'^\| `([a-z_]+)` \| `(.+?)` \| .+ \|$', re.M)
 
 
 def documented_settings():
-    return {name: default for name, default in ROW.findall(docs_page(PAGE))}
+    return dict(ROW.findall(docs_page(PAGE)))
 
 
 class DocumentedSettingsTest(TestCase):

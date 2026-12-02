@@ -5,6 +5,7 @@
 ### Changed
 
 - Internal: CI lints with ruff 0.17.6 through `make lint`, which also checks `dev/ci/`.
+- Internal: ruff checks more rules: Django, timezone-aware datetimes, logging and comprehensions.
 
 ## 0.9.0 - 2026-11-25
 

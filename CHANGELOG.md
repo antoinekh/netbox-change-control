@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- Internal: CI lints with ruff 0.17.6 through `make lint`, which also checks `dev/ci/`.
+
 ## 0.9.0 - 2026-11-25
 
 ### Upgrading

@@ -23,18 +23,11 @@ jobs:
       - name: Check out the plugin
         uses: actions/checkout@v7
 
-      - name: Set up Python
-        uses: actions/setup-python@v7
-        with:
-          python-version: '3.12'
-          cache: pip
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v10
 
-      - name: Install ruff
-        # Pinned so a new ruff release cannot fail an unrelated pull request.
-        run: pip install 'ruff==0.17.4'
-
-      - name: Check
-        run: ruff check --output-format=github netbox_change_control dev/netbox_change_control_dev dev/stack e2e
-
-      - name: Check formatting
-        run: ruff format --check --diff netbox_change_control dev/netbox_change_control_dev dev/stack e2e
+      - name: Lint
+        env:
+          # Annotates the pull request with each finding.
+          RUFF_OUTPUT_FORMAT: github
+        run: make lint

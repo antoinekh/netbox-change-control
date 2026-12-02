@@ -15,11 +15,12 @@ export BIND_ADDRESS ?= 127.0.0.1
 # The API token the compose file gives the e2e superuser.
 E2E_AUTHORIZATION := Bearer nbt_e2eAdminKey1.devStackE2eTokenNotASecret00000000000000
 
-# Pinned to the versions CI uses, so local and CI results agree. Override with RUFF=ruff or
-# ZENSICAL=zensical if you have them installed.
-RUFF     ?= uvx ruff@0.17.4
+# Pinned so a new release cannot fail an unrelated pull request; CI runs `make lint`, and the
+# docs workflow pins the same zensical. Override with RUFF=ruff or ZENSICAL=zensical if you have
+# them installed.
+RUFF     ?= uvx ruff@0.17.6
 ZENSICAL ?= uvx zensical@0.1.3
-SOURCES  := netbox_change_control dev/netbox_change_control_dev dev/stack e2e
+SOURCES  := netbox_change_control dev/netbox_change_control_dev dev/stack dev/ci e2e
 
 .DEFAULT_GOAL := help
 
@@ -109,7 +110,7 @@ webhook:  ## Start the webhook receiver and follow what it receives
 .PHONY: lint
 lint:  ## Lint the sources, the same way CI does
 	$(RUFF) check $(SOURCES)
-	$(RUFF) format --check $(SOURCES)
+	$(RUFF) format --diff $(SOURCES)
 
 .PHONY: format
 format:  ## Reformat the sources

@@ -7,6 +7,7 @@
 - **The review form moves to the Changes tab**, below the changes that it covers. The change request page and its Reviews tab link to it. On these pages, a review could cover a change made after the reviewer read the Changes tab.
 - Internal: CI lints with ruff 0.17.6 through `make lint`, which also checks `dev/ci/`.
 - Internal: ruff checks more rules: Django, timezone-aware datetimes, logging and comprehensions.
+- Internal: the automatic merge job inherits the job defaults of NetBox, as NetBox 4.8 requires.
 
 ### Fixed
 

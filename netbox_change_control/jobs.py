@@ -41,7 +41,8 @@ class AutoMergeJob(JobRunner):
     ready and the request was only waiting for the clock.
     """
 
-    class Meta:
+    # NetBox 4.8 keeps the access, lifetime and source defaults only in a Meta that inherits them.
+    class Meta(JobRunner.Meta):
         name = 'Change control: automatic merges'
 
     def run(self, *args, **kwargs):

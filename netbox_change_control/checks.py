@@ -182,6 +182,7 @@ def sync_checks(change_request, expected=None):
     for name, (label, required) in expected.items():
         if check := existing.get(name):
             if check.label != label or check.required != required:
+                check.snapshot()
                 check.label = label
                 check.required = required
                 check.save(update_fields=['label', 'required'])
@@ -276,6 +277,7 @@ def run_checks(change_request):
                 # transitions that matter.
                 continue
 
+            row.snapshot()
             row.status = result.status
             row.summary = summary
             row.details_url = result.details_url

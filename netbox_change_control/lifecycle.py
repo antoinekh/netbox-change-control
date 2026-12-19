@@ -68,6 +68,7 @@ STATUS_ACTIONS = {
 
 
 def _move(change_request, status):
+    change_request.snapshot()
     change_request.status = status
     change_request.save(update_fields=['status'])
     # The cached columns the list reads depend on the status, so every move refreshes them.

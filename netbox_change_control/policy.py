@@ -480,6 +480,7 @@ def refresh_cached_state(change_request):
     if (change_request.cached_conflicted, change_request.cached_gates_cleared) == (conflicted, gates_cleared):
         return False
 
+    change_request.snapshot()
     change_request.cached_conflicted = conflicted
     change_request.cached_gates_cleared = gates_cleared
     change_request.save(update_fields=['cached_conflicted', 'cached_gates_cleared'])

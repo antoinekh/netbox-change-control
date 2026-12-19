@@ -11,6 +11,7 @@
 
 ### Fixed
 
+- **The changelog records the previous state of a change request, review, thread or check that the plugin changes.** It was empty, and NetBox 4.8 logs a warning for each of these changes.
 - **The `return-to-draft` REST action needs only `change_changerequest`**, as documented. It also required `add_changerequest`.
 - **The reviews of a completed or abandoned change request can no longer be added, edited or deleted.** The REST API and the review form accepted them, also when the request finished while the review was saved.
 - **A stale approval no longer counts again while the branch syncs or waits for its migrations.** The request could return to Approved and announce it.

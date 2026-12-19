@@ -199,6 +199,7 @@ class ResolveChangeCommentView(View):
         elif resolved is None:
             messages.error(request, _('Choose whether to resolve the thread or reopen it.'))
         elif comment.resolved != resolved:
+            comment.snapshot()
             comment.resolved = resolved
             comment.save(update_fields=['resolved'])
 

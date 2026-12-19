@@ -167,6 +167,8 @@ class SubmitReviewView(View):
         review = Review.objects.filter(change_request=change_request, reviewer=request.user).first() or Review(
             change_request=change_request, reviewer=request.user
         )
+        if review.pk:
+            review.snapshot()
         review.decision = form.cleaned_data['decision']
         review.comment = form.cleaned_data['comment']
         review.seen_change_time = form.cleaned_data['branch_state']

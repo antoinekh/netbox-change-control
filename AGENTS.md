@@ -1,6 +1,6 @@
 # AGENTS.md
 
-netbox-change-control is a NetBox 4.7 plugin that puts a policy-driven review gate in front of netbox-branching merges. A change request follows one branch from draft to merge, and its record outlives the branch.
+netbox-change-control is a NetBox 4.7 and 4.8 plugin that puts a policy-driven review gate in front of netbox-branching merges. A change request follows one branch from draft to merge, and its record outlives the branch.
 
 ## Find the architecture
 

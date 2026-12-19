@@ -2,9 +2,15 @@
 
 ## Unreleased
 
+### Upgrading
+
+- **NetBox 4.8 is supported, with netbox-branching 1.3.** NetBox 4.7.6 and later stay supported, with netbox-branching 1.2.2 or 1.3.
+- **netbox-branching 1.3 shows a branch only to users who hold `view_branch` on it.** Grant it to every requester and reviewer before you upgrade, as [Installation](https://antoinekh.github.io/netbox-change-control/installation/#upgrading-to-netbox-48) explains.
+
 ### Changed
 
 - **The review form moves to the Changes tab**, below the changes that it covers. The change request page and its Reviews tab link to it. On these pages, a review could cover a change made after the reviewer read the Changes tab.
+- Internal: CI runs the unit tests on NetBox 4.7.6 with netbox-branching 1.2 and 1.3, and on NetBox 4.8.0-beta1 with 1.3; the browser tests run on both NetBox versions. The development stack runs NetBox 4.8.0-beta1, in a compose project of its own.
 - Internal: CI lints with ruff 0.17.6 through `make lint`, which also checks `dev/ci/`.
 - Internal: ruff checks more rules: Django, timezone-aware datetimes, logging and comprehensions.
 - Internal: the automatic merge job inherits the job defaults of NetBox, as NetBox 4.8 requires.

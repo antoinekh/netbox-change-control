@@ -2,11 +2,11 @@
 
 | Component | Version |
 |---|---|
-| NetBox | `>= 4.7.6, < 4.8` |
-| netbox-branching | `>= 1.2.2, < 1.3` |
+| NetBox | `>= 4.7.6, < 4.9` |
+| netbox-branching | `>= 1.2.2, < 1.4` (`>= 1.3` on NetBox 4.8) |
 | Python | `>= 3.12` |
 
-This is the NetBox 4.7 line. For NetBox 4.6, stay on the 0.4.x line; the two do not overlap, because netbox-branching 1.1.x and 1.2 do not either. [The compatibility matrix](compatibility.md) has every release.
+This line runs on NetBox 4.7 and 4.8. For NetBox 4.6, stay on the 0.4.x line; the two do not overlap, because netbox-branching 1.1.x and 1.2 do not either. [The compatibility matrix](compatibility.md) has every release.
 
 ## Installation
 
@@ -59,6 +59,15 @@ Every setting is optional. The defaults are safe to install on an existing NetBo
 | `required_external_checks` | `[]` | Checks reported through the REST API. Each entry is a name, or a `(name, label)` pair. Each blocks the merge until reported. |
 | `enable_auto_merge` | `True` | Allow requests that opt in to merge themselves once every gate passes. When `False`, the periodic job is not registered at all. |
 | `auto_merge_interval` | `10` | Minutes between automatic merge sweeps. Keep every change window longer than this. Takes effect when the worker restarts. |
+
+## Upgrading to NetBox 4.8
+
+netbox-branching 1.3 is the first release that runs on NetBox 4.8, so upgrade NetBox and netbox-branching together. Follow NetBox's own upgrade guide for the rest; these are only the points this plugin adds to it.
+
+1. **Grant `view_branch` first.** From netbox-branching 1.3, a user can select a branch only if they hold `netbox_branching.view_branch` on it, and its constraints decide which branches they see. Give it to every requester, reviewer and approver before the upgrade, as [Permissions](permissions.md#permissions-from-netbox-branching) lists.
+2. **Then migrate every open branch.** The NetBox 4.8 migrations mark the existing branches **Pending migrations** until you run **Migrate** on each one.
+
+The plugin adds no migration for NetBox 4.8, and none of its data changes.
 
 ## Upgrading from the 4.6 line
 

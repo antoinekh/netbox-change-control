@@ -103,7 +103,7 @@ These belong to [netbox-branching](https://github.com/netboxlabs/netbox-branchin
 
 | Permission | Action | Grants |
 |---|---|---|
-| `netbox_branching.view_branch` | `view` | See branches. |
+| `netbox_branching.view_branch` | `view` | See branches, and select one to work in. From netbox-branching 1.3, its constraints decide which branches a user sees. |
 | `netbox_branching.add_branch` | `add` | Create a branch. |
 | `netbox_branching.change_branch` | `change` | Rename a branch and edit its description. |
 | `netbox_branching.delete_branch` | `delete` | Delete a branch. The change request survives it, keeping the branch name. |

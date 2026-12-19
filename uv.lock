@@ -102,7 +102,7 @@ e2e = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "netboxlabs-netbox-branching", specifier = ">=1.2.2,<1.3" }]
+requires-dist = [{ name = "netboxlabs-netbox-branching", specifier = ">=1.2.2,<1.4" }]
 
 [package.metadata.requires-dev]
 e2e = [

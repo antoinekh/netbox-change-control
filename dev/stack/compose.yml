@@ -7,7 +7,9 @@
 # Every password, key and token below is a fixed value for this local stack only, so the ports
 # listen on BIND_ADDRESS, localhost by default: anyone who reaches them can sign in as admin.
 
-name: netbox-change-control-dev
+# A database that a newer NetBox has migrated cannot go back, so each NetBox line has its own
+# project, and so its own volumes.
+name: netbox-change-control-dev-4-8
 
 x-netbox-environment: &netbox-environment
   DB_HOST: postgres
@@ -32,7 +34,7 @@ x-netbox-environment: &netbox-environment
   NETBOX_URL: http://localhost:${NETBOX_PORT:-8890}
 
 x-netbox: &netbox
-  image: netbox-change-control-dev:4.7.6
+  image: netbox-change-control-dev:4.8.0-beta1
   # The tag is local; there is no such image to pull.
   pull_policy: never
   build:

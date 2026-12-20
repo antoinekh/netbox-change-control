@@ -14,7 +14,7 @@
 - Internal: CI lints with ruff 0.17.6 through `make lint`, which also checks `dev/ci/`.
 - Internal: ruff checks more rules: Django, timezone-aware datetimes, logging and comprehensions.
 - Internal: the automatic merge job inherits the job defaults of NetBox, as NetBox 4.8 requires.
-- The summary of the **No conflicts with main** check gives the number of conflicting objects, without their names.
+- The summaries of the **No conflicts with main** and **Comment threads resolved** checks give a number of objects or threads, without object names.
 
 ### Fixed
 

@@ -351,10 +351,8 @@ def check_threads_resolved(change_request):
     if not count:
         return CheckResult.passed('No unresolved comment threads.')
 
-    # change_label rather than change_diff.object_repr: the diff is gone once the branch is
-    # deleted, and reaching through the null relation would record this check as errored.
-    objects = ', '.join(sorted({c.change_label or '(unknown object)' for c in open_threads[:3]}))
-    return CheckResult.failed(f'{count} unresolved comment thread(s) on: {objects}')
+    # No object names: the summary is shown to every user, and a branch can be hidden from some.
+    return CheckResult.failed(f'{count} unresolved comment thread(s).')
 
 
 def check_branch_not_stale(change_request):

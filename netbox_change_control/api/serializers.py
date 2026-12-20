@@ -10,7 +10,7 @@ from netbox_change_control.models import (
     PolicyRule,
     Review,
 )
-from netbox_change_control.permissions import may_rewrite
+from netbox_change_control.permissions import may_rewrite, may_view_diffs
 
 __all__ = (
     'ChangeCommentSerializer',
@@ -260,7 +260,7 @@ class ChangeCommentSerializer(NetBoxModelSerializer):
 
     def validate(self, attrs):
         """
-        Attribute a new comment to the caller.
+        Attribute a new comment to the caller, on a diff the caller may see.
 
         A read-only field carrying a default is not enough, because DRF leaves a read-only
         field out of validated_data entirely. The assignment also has to happen before
@@ -275,6 +275,8 @@ class ChangeCommentSerializer(NetBoxModelSerializer):
         if request is not None:
             if self.instance is None:
                 attrs['author'] = request.user
+                if (diff := attrs.get('change_diff')) and not may_view_diffs(request.user, diff.branch):
+                    raise PermissionDenied('You do not have permission to view the changes in this branch.')
             elif not may_rewrite(request.user, self.instance.author_id):
                 # Resolving a thread is what `change_changecomment` is for, whoever wrote it.
                 if rewritten := _changed_fields(self.instance, attrs) - {'resolved'}:

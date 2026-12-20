@@ -103,7 +103,7 @@ These belong to [netbox-branching](https://github.com/netboxlabs/netbox-branchin
 
 | Permission | Action | Grants |
 |---|---|---|
-| `netbox_branching.view_branch` | `view` | See branches, and select one to work in. From netbox-branching 1.3, its constraints decide which branches a user sees. |
+| `netbox_branching.view_branch` | `view` | See branches, and select one to work in. From netbox-branching 1.3, its constraints decide which branches a user sees. The plugin follows them: it shows the changes of a branch only to a user who may view that branch. |
 | `netbox_branching.add_branch` | `add` | Create a branch. |
 | `netbox_branching.change_branch` | `change` | Rename a branch and edit its description. |
 | `netbox_branching.delete_branch` | `delete` | Delete a branch. The change request survives it, keeping the branch name. |
@@ -112,7 +112,7 @@ These belong to [netbox-branching](https://github.com/netboxlabs/netbox-branchin
 | `netbox_branching.revert_branch` | `revert` | Revert a merged branch. |
 | `netbox_branching.archive_branch` | `archive` | Archive a merged branch. |
 | `netbox_branching.migrate_branch` | `migrate` | Apply outstanding migrations to a branch. |
-| `netbox_branching.view_changediff` | `view` | See the branch diff. **This is what gates the Changes tab**: without it, a reviewer cannot see what they are being asked to approve. |
+| `netbox_branching.view_changediff` | `view` | See the branch diff. **This is what gates the Changes tab**, with `view_branch` on the branch: without both, a reviewer cannot see what they are being asked to approve. The record of a merge needs only this permission. |
 
 ## Granting the custom actions
 

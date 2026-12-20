@@ -19,6 +19,7 @@ from netbox_change_control.permissions import (
     CHANGE_PERMISSION,
     MERGE_PERMISSION,
     REOPEN_PERMISSION,
+    may_view_diffs,
     restricted_or_404,
     save_if_permitted,
 )
@@ -79,6 +80,7 @@ class ChangeRequestView(generic.ObjectView):
             'reviews': reviews,
             'checks': checks,
             'conflicts': instance.conflicts,
+            'can_view_diffs': not instance.branch_deleted and may_view_diffs(request.user, instance.branch),
             'window_warning': instance.auto_merge_window_warning,
             'auto_merge_blocked': instance.auto_merge_blocked,
             'auto_merge_stopped': instance.auto_merge_stopped,

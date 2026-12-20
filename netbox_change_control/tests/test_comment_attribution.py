@@ -11,12 +11,13 @@ The review side of this is pinned in test_api.py. This file pins the comment sid
 
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
+from netbox_branching.models import Branch, ChangeDiff
 from rest_framework import status
 from users.models import ObjectPermission, User
 from utilities.testing import APITestCase
 
 from netbox_change_control.models import ChangeComment, ChangeRequest
-from netbox_change_control.tests.base import make_branch, make_diff
+from netbox_change_control.tests.base import grant, make_branch, make_diff
 
 
 class ChangeCommentAttributionTest(APITestCase):
@@ -31,6 +32,7 @@ class ChangeCommentAttributionTest(APITestCase):
         permission = ObjectPermission.objects.create(name='comment', actions=['view', 'add', 'change'])
         permission.object_types.add(ContentType.objects.get_for_model(ChangeComment))
         permission.users.add(self.user)
+        grant(self.user, ['view'], Branch, ChangeDiff)
 
     def test_the_author_is_the_caller_not_whoever_is_named(self):
         response = self.client.post(
@@ -169,6 +171,7 @@ class ChangeCommentBranchScopeTest(APITestCase):
         permission = ObjectPermission.objects.create(name='comment', actions=['view', 'add'])
         permission.object_types.add(ContentType.objects.get_for_model(ChangeComment))
         permission.users.add(self.user)
+        grant(self.user, ['view'], Branch, ChangeDiff)
 
     def test_a_comment_on_its_own_branch_is_accepted(self):
         response = self.client.post(
@@ -221,6 +224,7 @@ class ChangeCommentThreadDepthTest(APITestCase):
         permission = ObjectPermission.objects.create(name='comment', actions=['view', 'add'])
         permission.object_types.add(ContentType.objects.get_for_model(ChangeComment))
         permission.users.add(self.user)
+        grant(self.user, ['view'], Branch, ChangeDiff)
 
     def test_a_reply_to_a_reply_joins_the_same_thread_over_the_api(self):
         response = self.client.post(

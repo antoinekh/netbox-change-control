@@ -55,7 +55,7 @@ These belong to netbox-branching, not to this plugin, but a change request is wo
 
     NetBox reads a permission name as `<app_label>.<action>_<model>`, splitting on the **last** underscore. So branching's `merge` action on the `Branch` model is written `netbox_branching.merge_branch`, and its `sync` action is `netbox_branching.sync_branch`. The action you tick in the permission form is `merge`, not `merge_branch`.
 
-`view_changediff` is what gates the **Changes** tab. Without it a reviewer cannot see what they are being asked to approve.
+`view_changediff`, with `view_branch` on the branch, is what gates the **Changes** tab. Without both, a reviewer cannot see what they are being asked to approve. A constraint on `view_branch` such as `{"owner": "$user"}` also hides the changes of other users' branches from reviewers, so give reviewers a constraint that includes the branches they review.
 
 #### Change request permissions
 
@@ -292,7 +292,7 @@ Steps 8 and 9 are the ones worth repeating after any upgrade.
 
 **A conflict is reported that you believe you already resolved.** Main has changed the object since your last sync. Sync the branch, or make the two sides agree. See [Conflicts with main](conflicts.md).
 
-**A user cannot see the Changes tab.** They are missing `netbox_branching.view_changediff`.
+**A user cannot see the changes of a request.** They are missing `netbox_branching.view_changediff`, or `netbox_branching.view_branch` on the branch of that request.
 
 **`protect_main` is blocking a script.** A custom script runs with the user who started it, so it is checked like an edit in the interface. Run it with a branch selected, or grant that user `netbox_change_control.bypass_policy`. A management command or a background job has no request context and is not affected.
 

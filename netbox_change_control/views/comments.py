@@ -14,6 +14,8 @@ from netbox_change_control.models import ChangeComment, ChangeRequest
 from netbox_change_control.permissions import (
     ADD_COMMENT_PERMISSION,
     CHANGE_COMMENT_PERMISSION,
+    VIEW_CHANGEDIFF_PERMISSION,
+    may_view_diffs,
     own_statements,
     restricted_or_404,
     save_if_permitted,
@@ -54,12 +56,20 @@ class ChangeRequestChangesView(generic.ObjectView):
         # every unresolved row also counted replies, including replies on threads that were
         # already resolved. The badge then disagreed with the banner on the page itself.
         badge=lambda obj: obj.change_comments.filter(parent__isnull=True, resolved=False).count() or None,
-        permission='netbox_branching.view_changediff',
+        permission=VIEW_CHANGEDIFF_PERMISSION,
     )
 
     def get_extra_context(self, request, instance):
         review_form = review_form_context(request, instance)
         source = instance.changes_source
+        # NetBox checks the tab permission only to show the tab, not on this page.
+        if source == ChangesSource.BRANCH:
+            hidden = not may_view_diffs(request.user, instance.branch)
+        else:
+            hidden = not request.user.has_perm(VIEW_CHANGEDIFF_PERMISSION)
+        if hidden:
+            return {'changes_hidden': True, 'rows': [], 'orphaned_threads': []}
+
         changes = instance.changes()
         attribute_rows = build_change_rows(changes)
         comments = instance.change_comments.select_related('author').order_by('created', 'pk')
@@ -145,6 +155,9 @@ class AddChangeCommentView(View):
 
         if not request.user.has_perm(ADD_COMMENT_PERMISSION):
             messages.error(request, _('You do not have permission to comment on changes.'))
+            return redirect(change_request.get_absolute_url())
+        if not may_view_diffs(request.user, change_request.branch):
+            messages.error(request, _('You do not have permission to view the changes in this branch.'))
             return redirect(change_request.get_absolute_url())
 
         text = (request.POST.get('text') or '').strip()

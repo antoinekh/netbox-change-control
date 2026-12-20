@@ -64,7 +64,7 @@ Every setting is optional. The defaults are safe to install on an existing NetBo
 
 netbox-branching 1.3 is the first release that runs on NetBox 4.8, so upgrade NetBox and netbox-branching together. Follow NetBox's own upgrade guide for the rest; these are only the points this plugin adds to it.
 
-1. **Grant `view_branch` first.** From netbox-branching 1.3, a user can select a branch only if they hold `netbox_branching.view_branch` on it, and its constraints decide which branches they see. Give it to every requester, reviewer and approver before the upgrade, as [Permissions](permissions.md#permissions-from-netbox-branching) lists.
+1. **Grant `view_branch` first.** From netbox-branching 1.3, a user can select a branch only if they hold `netbox_branching.view_branch` on it, and its constraints decide which branches they see. Give it to every requester, reviewer and approver before the upgrade, as [Permissions](permissions.md#permissions-from-netbox-branching) lists. The plugin follows the same constraints: a reviewer sees the changes of a branch only if they may view that branch.
 2. **Then migrate every open branch.** The NetBox 4.8 migrations mark the existing branches **Pending migrations** until you run **Migrate** on each one.
 
 The plugin adds no migration for NetBox 4.8, and none of its data changes.

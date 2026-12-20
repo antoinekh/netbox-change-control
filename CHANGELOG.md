@@ -18,7 +18,7 @@
 
 ### Fixed
 
-- **The changelog records the previous state of a change request, review, thread or check that the plugin changes.** It was empty, and NetBox 4.8 logs a warning for each of these changes.
+- **NetBox no longer logs a "No pre-change snapshot" warning each time the plugin changes a change request, review, thread or check.**
 - **The changes of a branch show only to a user who holds `view_changediff` and may view that branch**, as in netbox-branching 1.3: on the Changes tab, in the conflict list and for new comments. The Changes tab opened by its address needed only view on the change request.
 - **The `return-to-draft` REST action needs only `change_changerequest`**, as documented. It also required `add_changerequest`.
 - **The reviews of a completed or abandoned change request can no longer be added, edited or deleted.** The REST API and the review form accepted them, also when the request finished while the review was saved.

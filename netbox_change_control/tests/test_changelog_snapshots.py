@@ -1,9 +1,9 @@
 """
 A write the plugin makes in a request records, in the changelog, the object as it was before.
 
-NetBox takes the pre-change data from a snapshot the writer takes first. Without one, NetBox 4.7
-logs the change with no pre-change data, and NetBox 4.8 reads it back from the database with a
-warning on every write.
+NetBox takes the pre-change data from a snapshot the writer takes first. Without one, NetBox reads
+the object again from the database and logs a warning on every write; from 4.7.7, its own test
+classes fail on that warning.
 """
 
 from core.choices import ObjectChangeActionChoices
@@ -11,6 +11,7 @@ from core.models import ObjectChange
 from django.contrib.contenttypes.models import ContentType
 from django.test import Client
 from django.urls import reverse
+from django.utils import timezone
 
 from netbox_change_control.choices import (
     ChangeRequestStatusChoices,
@@ -67,7 +68,11 @@ class WritesRecordThePreviousStateTest(ChangeControlTestCase):
                 review,
                 'decision',
                 ReviewDecisionChoices.COMMENT,
-                lambda: self._post('changerequest_review', self.cr.pk, {'decision': ReviewDecisionChoices.APPROVE}),
+                lambda: self._post(
+                    'changerequest_review',
+                    self.cr.pk,
+                    {'decision': ReviewDecisionChoices.APPROVE, 'branch_state': timezone.now().isoformat()},
+                ),
             ),
             (
                 'a resolved thread',

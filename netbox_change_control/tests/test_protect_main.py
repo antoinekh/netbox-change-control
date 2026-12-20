@@ -152,6 +152,7 @@ class BranchReplayTest(TestCase):
         token = current_request.set(request)
         try:
             with patch('netbox_change_control.receivers.protect_main.get_plugin_config', _plugin_config):
+                self.site.snapshot()
                 self.site.description = 'Changed'
                 self.site.save()
         finally:

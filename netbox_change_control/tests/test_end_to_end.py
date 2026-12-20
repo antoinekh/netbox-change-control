@@ -92,6 +92,7 @@ class EndToEndTest(TransactionTestCase):
         token = current_request.set(self._request(self.author))
         try:
             with self.assertRaises(AbortRequest):
+                self.site.snapshot()
                 self.site.description = 'Direct edit'
                 self.site.save()
         finally:

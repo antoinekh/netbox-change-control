@@ -109,7 +109,7 @@ class ChangeRequestViewSet(NetBoxModelViewSet):
         change_request.refresh_from_db()
         return Response(self.get_serializer(change_request).data)
 
-    @action(detail=True, methods=['post'], url_path='return-to-draft')
+    @action(detail=True, methods=['post'], url_path='return-to-draft', permission_classes=[ObjectActionPermissions])
     def return_to_draft(self, request, pk=None):
         if not request.user.has_perm(CHANGE_PERMISSION):
             raise PermissionDenied('You do not have permission to change change requests.')

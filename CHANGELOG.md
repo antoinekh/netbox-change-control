@@ -7,6 +7,10 @@
 - Internal: CI lints with ruff 0.17.6 through `make lint`, which also checks `dev/ci/`.
 - Internal: ruff checks more rules: Django, timezone-aware datetimes, logging and comprehensions.
 
+### Fixed
+
+- **The `return-to-draft` REST action needs only `change_changerequest`**, as documented. It also required `add_changerequest`.
+
 ## 0.9.0 - 2026-11-25
 
 ### Upgrading

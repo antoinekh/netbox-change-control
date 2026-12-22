@@ -67,6 +67,19 @@ class StatusIsNotWritableTest(APITestCase):
         self.cr.refresh_from_db()
         self.assertNotEqual(self.cr.status, ChangeRequestStatusChoices.COMPLETED)
 
+    def test_submit_and_return_to_draft_need_only_the_change_permission(self):
+        for action, status in (
+            ('submit', ChangeRequestStatusChoices.NEEDS_REVIEW),
+            ('return-to-draft', ChangeRequestStatusChoices.DRAFT),
+        ):
+            with self.subTest(action=action):
+                response = self.client.post(
+                    f'/api/plugins/change-control/change-requests/{self.cr.pk}/{action}/', **self.header
+                )
+                self.assertEqual(response.status_code, http.HTTP_200_OK)
+                self.cr.refresh_from_db()
+                self.assertEqual(self.cr.status, status)
+
     def test_the_abandon_action_needs_its_permission(self):
         response = self.client.post(f'/api/plugins/change-control/change-requests/{self.cr.pk}/abandon/', **self.header)
         self.assertEqual(response.status_code, http.HTTP_403_FORBIDDEN)

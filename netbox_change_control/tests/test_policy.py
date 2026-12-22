@@ -11,7 +11,14 @@ from users.models import Group, User
 from netbox_change_control.choices import ChangeRequestStatusChoices, ReviewDecisionChoices
 from netbox_change_control.models import ChangeRequest, ChangeRequestPolicy, Policy, Review
 from netbox_change_control.policy import evaluate_change_request
-from netbox_change_control.tests.base import ChangeControlTestCase, add_rule, approve, make_branch, make_policy
+from netbox_change_control.tests.base import (
+    ChangeControlTestCase,
+    ReadyBranchMixin,
+    add_rule,
+    approve,
+    make_branch,
+    make_policy,
+)
 
 
 class PolicyRuleEligibilityTest(TestCase):
@@ -151,7 +158,7 @@ class ReviewValidationTest(TestCase):
             review.full_clean()
 
 
-class AutomaticApprovalTest(TestCase):
+class AutomaticApprovalTest(ReadyBranchMixin, TestCase):
     """
     A rule needing zero approvals.
 

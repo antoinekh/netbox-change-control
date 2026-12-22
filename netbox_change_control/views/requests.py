@@ -47,7 +47,8 @@ class ChangeRequestListView(generic.ObjectListView):
     # See the note on PolicyListView: an action with no route renders a button targeting the
     # string "None".
     actions = (AddObject, BulkExport, BulkEdit, BulkDelete)
-    queryset = ChangeRequest.objects.annotate(review_count=Count('reviews'))
+    # The branch is read by the ready to merge column, whichever columns the user shows.
+    queryset = ChangeRequest.objects.annotate(review_count=Count('reviews')).prefetch_related('branch')
     table = tables.ChangeRequestTable
     filterset = filtersets.ChangeRequestFilterSet
     filterset_form = forms.ChangeRequestFilterForm

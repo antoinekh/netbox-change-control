@@ -79,7 +79,7 @@ The fields worth acting on:
 |---|---|
 | `status` | `draft`, `needs-review`, `approved`, `rejected`, `completed` or `abandoned`. The people gate only, and **read-only**: it is derived from the policy evaluation. |
 | `approved` | Whether the policies are satisfied. |
-| `ready_to_merge` | Whether it can actually merge now. Approved is not the same thing: a check or the change window can still block. |
+| `ready_to_merge` | Whether it can actually merge now. Approved is not the same thing: a check, the change window or a branch that is not ready can still block. |
 | `merge_blocked_reason` | Why not, in words, when `ready_to_merge` is false. |
 | `has_conflicts` | Whether the branch genuinely conflicts with main. |
 | `ref` | Your external reference, for correlating with a ticket or change record. |

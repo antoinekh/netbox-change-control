@@ -342,11 +342,21 @@ class ChangeRequest(PrimaryModel):
         The authoritative answer to "can this merge right now", or None if there is no branch.
 
         Delegates to netbox-branching, so it accounts for every gate: our policies, checks
-        and window, plus any validator another plugin has registered.
+        and window, plus any validator another plugin has registered. The gates say nothing about
+        the branch itself, and netbox-branching merges only a ready one.
         """
+        from netbox_branching.utilities import BranchActionIndicator
+
         if self.branch_deleted:
             return None
-        return self.branch.can_merge
+        indicator = self.branch.can_merge
+        if indicator.permitted and not self.branch.ready:
+            return BranchActionIndicator(
+                False,
+                _('The branch is not ready to merge (status: %(status)s).')
+                % {'status': self.branch.get_status_display()},
+            )
+        return indicator
 
     @property
     def is_ready_to_merge(self):
@@ -364,13 +374,14 @@ class ChangeRequest(PrimaryModel):
         `cached_gates_cleared` covers the policies and the required checks, which only change
         when something happens and so can be cached on that event. The change window is the
         one gate that turns on the clock alone, with no event to hang a refresh on, so it is
-        evaluated here from two fields already loaded on the row.
+        evaluated here from two fields already loaded on the row. netbox-branching sends no
+        signal for most moves of a branch's status, so that is read here as well.
 
         It does not account for merge validators registered by other plugins, which
         `is_ready_to_merge` does. The change request page is the authoritative answer, and the
         merge gate itself never reads this.
         """
-        return self.cached_gates_cleared and self.window_is_open
+        return self.cached_gates_cleared and self.window_is_open and self.branch.ready
 
     @property
     def merge_blocked_reason(self):

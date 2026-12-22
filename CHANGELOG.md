@@ -14,6 +14,7 @@
 - **A stale approval no longer counts again while the branch syncs or waits for its migrations.** The request could return to Approved and announce it.
 - **A review no longer covers a change made after its page was opened.** The review form and the edit form of a review refuse it.
 - **A change request is not ready to merge while its branch is not ready**, for example during a sync or before its migrations. The page, the list and `ready_to_merge` said that it was.
+- **An automatic merge waits for a branch that is not ready.** It started, failed, and then stayed stopped.
 
 ## 0.9.0 - 2026-11-25
 

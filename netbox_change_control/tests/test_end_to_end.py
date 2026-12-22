@@ -21,11 +21,12 @@ from netbox_branching.utilities import activate_branch
 from users.models import Group, User
 from utilities.exceptions import AbortRequest, AbortTransaction
 
+from netbox_change_control.automerge import run_due_auto_merges
 from netbox_change_control.choices import ChangeRequestStatusChoices, HistoryActionChoices, ReviewDecisionChoices
 from netbox_change_control.lifecycle import refresh_status
 from netbox_change_control.models import ChangeRequest
 from netbox_change_control.policy import last_change_time
-from netbox_change_control.tests.base import approve, grant, make_policy
+from netbox_change_control.tests.base import approve, grant, grant_merge, make_policy
 
 PROTECT_MAIN = {
     **settings.PLUGINS_CONFIG,
@@ -302,3 +303,17 @@ class EndToEndTest(TransactionTestCase):
                 self.assertEqual(cr.merge_blocked_reason == '', ready)
 
         Branch.objects.filter(pk=self.branch.pk).update(status=BranchStatusChoices.READY)
+
+    def test_an_automatic_merge_waits_until_the_branch_is_ready(self):
+        grant_merge(self.author)
+        ChangeRequest.objects.filter(pk=self.cr.pk).update(auto_merge=True)
+
+        for branch_status, merges in (
+            (BranchStatusChoices.PENDING_MIGRATIONS, 0),
+            (BranchStatusChoices.SYNCING, 0),
+            (BranchStatusChoices.READY, 1),
+        ):
+            with self.subTest(branch_status=branch_status):
+                Branch.objects.filter(pk=self.branch.pk).update(status=branch_status)
+
+                self.assertEqual(run_due_auto_merges(), merges)

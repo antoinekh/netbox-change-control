@@ -19,7 +19,7 @@ from netbox_change_control.choices import (
     MergeCheckStatusChoices,
 )
 from netbox_change_control.models import ChangeRequest, ChangeRequestPolicy, MergeCheck, Policy
-from netbox_change_control.tests.base import ChangeControlTestCase, grant_merge, make_branch
+from netbox_change_control.tests.base import ChangeControlTestCase, ReadyBranchMixin, grant_merge, make_branch
 from netbox_change_control.validators import require_approved_change_request
 
 
@@ -398,7 +398,7 @@ class ThreadsCheckAfterBranchDeletionTest(CheckTestCase):
         self.assertEqual(result.status, MergeCheckStatusChoices.SKIPPED)
 
 
-class AutoMergeOnCheckPassTest(CheckTestCase):
+class AutoMergeOnCheckPassTest(ReadyBranchMixin, CheckTestCase):
     """
     An in-process check turning green can be the last gate a request was waiting on.
 

@@ -14,7 +14,7 @@ from users.models import User
 from netbox_change_control.automerge import try_auto_merge
 from netbox_change_control.choices import ChangeRequestStatusChoices
 from netbox_change_control.models import ChangeRequest, ChangeRequestPolicy, Policy, PolicyRule
-from netbox_change_control.tests.base import grant_merge, make_branch
+from netbox_change_control.tests.base import ReadyBranchMixin, grant_merge, make_branch
 
 MESSAGE = 'cannot merge this branch'
 
@@ -25,7 +25,7 @@ def queued_merges(branch):
     return MergeBranchJob.get_jobs(branch).filter(status__in=JobStatusChoices.ENQUEUED_STATE_CHOICES)
 
 
-class AutoMergePermissionTest(TestCase):
+class AutoMergePermissionTest(ReadyBranchMixin, TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.requester = User.objects.create(username='auto-requester')

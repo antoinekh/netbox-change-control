@@ -170,7 +170,7 @@ def try_auto_merge(change_request):
         logger.debug('Auto-merge for %s already queued as job %s', change_request, already.pk)
         return False
 
-    indicator = branch.can_merge
+    indicator = change_request.merge_indicator
     if not indicator.permitted:
         logger.debug('Auto-merge skipped for %s: %s', change_request, indicator.message)
         return False

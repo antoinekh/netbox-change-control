@@ -62,6 +62,8 @@ It is triggered two ways, because a request can become mergeable either by somet
 - when the final approval or a passing check arrives, the merge is attempted immediately;
 - a system job sweeps periodically to catch a request that was only waiting for its window to open.
 
+An automatic merge waits while the branch is not **Ready**, for example during a sync or before its migrations have run. The sweep merges it once the branch is ready again.
+
 So a change approved at midday with a window opening at 21:00 does merge at 21:00, with no further human action. Nothing has to happen at 21:00 except the clock reaching it.
 
 Only ever one job per branch. A single write can reach the automatic merge by more than one route, and the request is still Approved at the second arrival because the merge has only been queued and not yet run. A queued, scheduled or running merge for the branch stops another being added.

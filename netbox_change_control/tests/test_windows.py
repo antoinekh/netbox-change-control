@@ -20,7 +20,13 @@ from netbox_change_control.choices import (
     MergeCheckStatusChoices,
 )
 from netbox_change_control.models import ChangeRequest
-from netbox_change_control.tests.base import ChangeControlTestCase, grant_merge, make_branch, pass_checks
+from netbox_change_control.tests.base import (
+    ChangeControlTestCase,
+    ReadyBranchMixin,
+    grant_merge,
+    make_branch,
+    pass_checks,
+)
 from netbox_change_control.validators import require_approved_change_request
 
 
@@ -114,7 +120,7 @@ class WindowGateTest(ApprovedRequestTestCase):
         self.assertFalse(require_approved_change_request(self.branch).permitted)
 
 
-class AutoMergeTest(ApprovedRequestTestCase):
+class AutoMergeTest(ReadyBranchMixin, ApprovedRequestTestCase):
     """
     These mock MergeBranchJob.enqueue, which is the right thing to mock: the alternative is
     running a real branch merge. It does mean they cannot see a path that enqueues twice,
@@ -260,7 +266,7 @@ class AutoMergeTest(ApprovedRequestTestCase):
             merge.assert_called_once()
 
 
-class AutoMergeStopsTest(ApprovedRequestTestCase):
+class AutoMergeStopsTest(ReadyBranchMixin, ApprovedRequestTestCase):
     """
     An automatic merge stops after a failed merge, and records a window that closed first.
     """

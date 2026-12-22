@@ -19,6 +19,10 @@
 - **A refused review keeps its decision and comment in the form.** The reviewer had to type them again.
 - **Two simultaneous edits no longer fail when they attach the same policy or check.** One of them ended with a server error.
 
+### Documentation
+
+- The REST API page shows how to list change requests faster with `omit` and `fields`: 10 queries instead of 560 for 50 requests.
+
 ## 0.9.0 - 2026-11-25
 
 ### Upgrading

@@ -109,6 +109,16 @@ curl -s -H "Authorization: Token $TOKEN" \
   "$NETBOX/api/plugins/change-control/change-requests/?ref=CHG0012345"
 ```
 
+`ready_to_merge` and `merge_blocked_reason` each run the whole merge gate for every request in the list. When you do not read them, leave them out with NetBox's `omit` parameter, or name the fields that you need with `fields`. For 50 requests, the list then needs 10 database queries instead of 560:
+
+```bash
+curl -s -H "Authorization: Token $TOKEN" \
+  "$NETBOX/api/plugins/change-control/change-requests/?omit=ready_to_merge,merge_blocked_reason"
+
+curl -s -H "Authorization: Token $TOKEN" \
+  "$NETBOX/api/plugins/change-control/change-requests/?fields=id,ref,status"
+```
+
 ## Submitting a review
 
 ```bash

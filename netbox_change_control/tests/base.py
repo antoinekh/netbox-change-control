@@ -7,6 +7,7 @@ the count without covering anything new.
 """
 
 from pathlib import Path
+from unittest.mock import patch
 
 from django.test import TestCase
 from netbox_branching.models import Branch
@@ -19,6 +20,7 @@ from netbox_change_control.models import ChangeRequest, ChangeRequestPolicy, Pol
 __all__ = (
     'DOCS',
     'ChangeControlTestCase',
+    'ReadyBranchMixin',
     'add_rule',
     'approve',
     'docs_page',
@@ -147,6 +149,19 @@ def pass_checks(change_request):
     Clear the check gate, so a test about one gate is not blocked by another.
     """
     change_request.checks.update(status=MergeCheckStatusChoices.SUCCESS)
+
+
+class ReadyBranchMixin:
+    """
+    Report every branch as ready, which a merge needs. Test branches are not provisioned, so a
+    test expecting no merge would otherwise pass whatever it is about.
+    """
+
+    def setUp(self):
+        patcher = patch.object(Branch, 'ready', True)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        super().setUp()
 
 
 class ChangeControlTestCase(TestCase):

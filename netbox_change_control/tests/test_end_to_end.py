@@ -283,3 +283,22 @@ class EndToEndTest(TransactionTestCase):
                 self.assertIsNone(last_change_time(Branch.objects.get(pk=self.branch.pk)))
 
         Branch.objects.filter(pk=self.branch.pk).update(status=BranchStatusChoices.READY)
+
+    def test_an_approved_request_is_not_ready_to_merge_while_its_branch_is_not(self):
+        cases = (
+            (BranchStatusChoices.READY, True),
+            (BranchStatusChoices.PENDING_MIGRATIONS, False),
+            (BranchStatusChoices.SYNCING, False),
+            (BranchStatusChoices.MERGING, False),
+        )
+        for branch_status, ready in cases:
+            with self.subTest(branch_status=branch_status):
+                Branch.objects.filter(pk=self.branch.pk).update(status=branch_status)
+
+                cr = ChangeRequest.objects.get(pk=self.cr.pk)
+
+                self.assertEqual(cr.is_ready_to_merge, ready)
+                self.assertEqual(cr.cached_ready_to_merge, ready)
+                self.assertEqual(cr.merge_blocked_reason == '', ready)
+
+        Branch.objects.filter(pk=self.branch.pk).update(status=BranchStatusChoices.READY)

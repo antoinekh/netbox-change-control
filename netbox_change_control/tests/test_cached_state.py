@@ -19,7 +19,7 @@ from users.models import Group, User
 from netbox_change_control.checks import BUILTIN_CHECKS
 from netbox_change_control.choices import ChangeRequestStatusChoices
 from netbox_change_control.models import ChangeRequest, ChangeRequestPolicy, Policy, PolicyRule
-from netbox_change_control.tests.base import ChangeControlTestCase, approve, make_branch
+from netbox_change_control.tests.base import ChangeControlTestCase, ReadyBranchMixin, approve, make_branch
 
 
 class StaleCacheMigrationTest(ChangeControlTestCase):
@@ -57,7 +57,7 @@ class StaleCacheMigrationTest(ChangeControlTestCase):
                 self.assertEqual(self._flags(), expected)
 
 
-class WindowIsNotCachedTest(TestCase):
+class WindowIsNotCachedTest(ReadyBranchMixin, TestCase):
     """
     A window opens because the clock moved, and nothing happens to hang a refresh on.
 
@@ -117,6 +117,9 @@ class ListCostTest(TestCase):
             cr.submit()
             approve(cr, reviewer)
             kept = kept or cr
+        # Only a row whose gates are clear reads its branch, which these columns do not load.
+        ChangeRequest.objects.update(cached_gates_cleared=True)
+        user.config.set('tables.ChangeRequestTable.columns', ['title', 'cached_ready_to_merge'], commit=True)
 
         self.client.force_login(user)
         with CaptureQueriesContext(connection) as ten_rows:
@@ -134,7 +137,7 @@ class ListCostTest(TestCase):
         )
 
 
-class CacheFollowsTheSignalsTest(TestCase):
+class CacheFollowsTheSignalsTest(ReadyBranchMixin, TestCase):
     """
     The cache has to be refreshed by the events themselves, not by a caller remembering to.
 

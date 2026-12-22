@@ -30,7 +30,7 @@ The validator re-evaluates the policies rather than trusting `ChangeRequest.stat
 
 ### Eligibility is per rule, not per request
 
-A rule holds `min_reviews`, a set of groups and a set of users. A reviewer satisfies a rule when they are in one of its groups or named in it. An approval counts only toward the rules the reviewer is eligible for.
+A rule holds `min_reviews`, a set of groups and a set of users. A reviewer satisfies a rule when they are in one of its groups or named in it. An approval counts only toward the rules the reviewer is eligible for, and only while the account of the reviewer is active.
 
 This is the property a naive approval counter gets wrong: a lead approving does not advance a rule that requires engineers. `test_lead_approval_does_not_count_toward_engineer_rule` pins it.
 

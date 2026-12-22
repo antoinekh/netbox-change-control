@@ -47,7 +47,7 @@ def pending_reviewers(change_request, evaluation=None):
 
     from users.models import User
 
-    return User.objects.filter(pk__in=user_ids)
+    return User.objects.filter(pk__in=user_ids, is_active=True)
 
 
 def notify_status_change(change_request, status, evaluation=None):

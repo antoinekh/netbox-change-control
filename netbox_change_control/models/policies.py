@@ -30,7 +30,7 @@ class ReviewerSummary:
 
     group_names: tuple
     user_names: tuple
-    #: Whether anybody at all is eligible. A rule naming only an empty group can never be
+    #: Whether anybody active is eligible. A rule naming only an empty group can never be
     #: satisfied, and saying so is the one thing the expanded list did better.
     anybody: bool
 
@@ -187,15 +187,16 @@ class PolicyRule(NetBoxModel):
 
         The groups and users are prefetched wherever a rule table is rendered, so this
         normally costs nothing. The eligibility test is skipped entirely when the rule names
-        somebody directly, since that answer is already known.
+        somebody active directly, since that answer is already known.
         """
         group_names = tuple(sorted(group.name for group in self.groups.all()))
-        user_names = tuple(sorted(user.username for user in self.users.all()))
+        users = self.users.all()
 
         return ReviewerSummary(
             group_names=group_names,
-            user_names=user_names,
-            anybody=bool(user_names) or (bool(group_names) and self.eligible_users().exists()),
+            user_names=tuple(sorted(user.username for user in users)),
+            anybody=any(user.is_active for user in users)
+            or (bool(group_names) and self.eligible_users().filter(is_active=True).exists()),
         )
 
     def eligible_users(self):

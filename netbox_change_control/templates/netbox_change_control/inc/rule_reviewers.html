@@ -16,7 +16,7 @@ knowing what to fix.
     {% if summary.group_names and summary.user_names %}, {% endif %}
     {% for name in summary.user_names %}{{ name }}{% if not forloop.last %}, {% endif %}{% endfor %}
     {% if not summary.anybody %}
-      <span class="text-danger">{% trans "(no members, so this rule can never be satisfied)" %}</span>
+      <span class="text-danger">{% trans "(no active user, so this rule can never be satisfied)" %}</span>
     {% endif %}
   {% else %}
     <span class="text-danger">{% trans "nobody, so this rule can never be satisfied" %}</span>

@@ -115,7 +115,7 @@ It deliberately does not use `transaction.on_commit`. Deferring past the commit 
 
 ### Staleness is derived from a snapshot, not a flag
 
-A review stores `branch_change_time`, the timestamp of the newest change in its branch when the review was submitted. A review is stale when the branch's newest change is later than that snapshot.
+A review stores `branch_change_time`, the timestamp of the newest change in its branch when the review was submitted. A review is stale when the branch's newest change is later than that snapshot. The newest change is read from the branch's own change log whatever the branch is doing, so a stale approval stays stale during a sync or while the branch waits for its migrations.
 
 This is preferable to a `stale` boolean maintained by signals, because a flag can drift while a derived value cannot. It also means approval invalidation needs no separate mechanism: stale approvals are simply excluded from the evaluation, the rules stop being satisfied, and `refresh_status` returns the request to Needs review.
 

@@ -13,6 +13,7 @@ from users.models import User
 
 from netbox_change_control.choices import ChangeRequestStatusChoices, ReviewDecisionChoices
 from netbox_change_control.models import Policy, Review
+from netbox_change_control.notifications import pending_reviewers
 from netbox_change_control.tests.base import ChangeControlTestCase
 
 
@@ -116,6 +117,64 @@ class PolicyReevaluationTest(AutomaticBehaviorTestCase):
         # With no enabled rules left the request cannot be satisfied.
         self.cr.refresh_from_db()
         self.assertEqual(self.cr.status, ChangeRequestStatusChoices.NEEDS_REVIEW)
+
+
+class DeactivatedReviewerTest(AutomaticBehaviorTestCase):
+    """
+    A deactivated account can no longer vouch for a change. The record of a merge keeps it.
+    """
+
+    def _set_active(self, is_active):
+        user = User.objects.get(pk=self.reviewer.pk)
+        user.is_active = is_active
+        user.save()
+        self.cr.refresh_from_db()
+
+    def test_the_approval_counts_only_while_the_account_is_active(self):
+        for named_by in ('group', 'user'):
+            with self.subTest(named_by=named_by):
+                if named_by == 'user':
+                    self.rule.users.set([self.reviewer])
+                    self.rule.groups.clear()
+                Review.objects.filter(change_request=self.cr).delete()
+                self._approve()
+                self.cr.refresh_from_db()
+                self.assertEqual(self.cr.status, ChangeRequestStatusChoices.APPROVED)
+
+                self._set_active(False)
+                self.assertEqual(self.cr.status, ChangeRequestStatusChoices.NEEDS_REVIEW)
+                self.assertIn(self.reviewer.username, ' '.join(self.cr.evaluate().other_reasons()))
+                self.assertNotIn(self.reviewer, pending_reviewers(self.cr))
+                self.assertFalse(self.rule.reviewer_summary.anybody)
+
+                self._set_active(True)
+                self.assertEqual(self.cr.status, ChangeRequestStatusChoices.APPROVED)
+
+    def test_a_rejection_still_blocks(self):
+        Review.objects.create(
+            change_request=self.cr, reviewer=self.reviewer, decision=ReviewDecisionChoices.REJECT, comment='No'
+        )
+
+        self._set_active(False)
+
+        self.assertEqual(self.cr.status, ChangeRequestStatusChoices.REJECTED)
+
+    def test_a_completed_request_keeps_the_approval_in_its_record(self):
+        self._approve()
+        post_merge.send(sender=Branch, branch=self.branch, user=self.requester)
+
+        self._set_active(False)
+
+        self.assertEqual(self.cr.status, ChangeRequestStatusChoices.COMPLETED)
+        self.assertTrue(self.cr.evaluate().satisfied)
+
+    def test_a_save_that_leaves_the_account_active_refreshes_nothing(self):
+        """
+        A single sign-on can save the user at every login.
+        """
+        with patch('netbox_change_control.receivers.status.schedule_refresh') as refresh:
+            self._set_active(True)
+        refresh.assert_not_called()
 
 
 class CompletionOnMergeTest(AutomaticBehaviorTestCase):

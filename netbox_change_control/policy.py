@@ -65,6 +65,7 @@ class PolicyEvaluation:
     rules: list = field(default_factory=list)
     rejections: list = field(default_factory=list)
     stale: list = field(default_factory=list)
+    inactive: list = field(default_factory=list)
 
     @property
     def satisfied(self):
@@ -101,8 +102,8 @@ class PolicyEvaluation:
         Only the reasons a rule table does not already show.
 
         The change request page lists every rule with its count, so repeating "needs 1 more
-        approval of 1" underneath says the same thing twice. A rejection, a stale review or
-        the absence of any rule is not visible in that table, so it belongs here.
+        approval of 1" underneath says the same thing twice. A rejection, a stale review, an
+        inactive reviewer or the absence of any rule is not visible in that table, so it belongs here.
         """
         messages = [f'{review.reviewer} requested changes.' for review in self.rejections]
         if self.stale:
@@ -111,6 +112,9 @@ class PolicyEvaluation:
                 f'The branch changed, was reverted, or the change window moved after these reviews were '
                 f'submitted, so they no longer count: {names}.'
             )
+        if self.inactive:
+            names = ', '.join(str(r.reviewer) for r in self.inactive)
+            messages.append(f'These approvals do not count, because the account is not active: {names}.')
         if not self.rules:
             messages.append('No policy rules apply to this change request.')
         return messages
@@ -409,9 +413,13 @@ def evaluate_change_request(change_request):
     approvals = {
         r.reviewer_id: r for r in reviews if r.decision == ReviewDecisionChoices.APPROVE and r.pk not in stale_ids
     }
+    # A finished request keeps its approvals, as part of its record.
+    inactive = [r for r in approvals.values() if change_request.is_open and not r.reviewer.is_active]
+    for review in inactive:
+        del approvals[review.reviewer_id]
     rejections = [r for r in reviews if r.decision == ReviewDecisionChoices.REJECT and r.pk not in stale_ids]
 
-    evaluation = PolicyEvaluation(rejections=rejections, stale=stale)
+    evaluation = PolicyEvaluation(rejections=rejections, stale=stale, inactive=inactive)
 
     policy_ids = ChangeRequestPolicy.objects.filter(change_request=change_request).values_list('policy_id', flat=True)
 

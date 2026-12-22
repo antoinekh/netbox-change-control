@@ -2,13 +2,14 @@
 Keep `status` and the attached policies in step with what can change them.
 
 `status` is a cached view of the policy evaluation, so every write that can move the answer
-recomputes it: a review, a policy binding, a policy or rule edit, a membership change, an edit
-inside the branch, and a move of the change window. A branch growing a new object type
+recomputes it: a review, a policy binding, a policy or rule edit, a membership change, an account
+activated or deactivated, an edit inside the branch, and a move of the change window. A branch growing a new object type
 re-matches the policies too.
 """
 
 from core.models import ObjectChange
 from django.db import transaction
+from django.db.models import Q
 from django.db.models.signals import m2m_changed, post_delete, post_save, pre_save
 from django.dispatch import receiver
 from netbox_branching.contextvars import active_branch
@@ -32,12 +33,14 @@ __all__ = (
     'emit_on_review_submitted',
     'invalidate_approval_on_branch_change',
     'invalidate_approval_on_window_change',
+    'read_stored_activity',
     'read_stored_window',
     'refresh_on_group_membership_change',
     'refresh_on_policy_binding_change',
     'refresh_on_policy_change',
     'refresh_on_review_change',
     'refresh_on_rule_membership_change',
+    'refresh_on_user_activity_change',
     'rematch_on_policy_save',
     'rematch_on_policy_scope_change',
     'resync_policies_on_diff_change',
@@ -133,6 +136,12 @@ def _refresh_for_policies(policy_ids):
             schedule_refresh(change_request)
 
 
+def _refresh_for_rules(rules):
+    policy_ids = set(rules.values_list('policy_id', flat=True))
+    if policy_ids:
+        _refresh_for_policies(policy_ids)
+
+
 @receiver([post_save, post_delete], sender=Policy)
 @receiver([post_save, post_delete], sender=PolicyRule)
 def refresh_on_policy_change(sender, instance, **kwargs):
@@ -207,13 +216,33 @@ def refresh_on_group_membership_change(sender, instance, action, reverse, pk_set
     else:
         group_ids = pk_set or set()
 
-    policy_ids = set(PolicyRule.objects.filter(groups__in=group_ids).values_list('policy_id', flat=True))
-    if policy_ids:
-        _refresh_for_policies(policy_ids)
+    _refresh_for_rules(PolicyRule.objects.filter(groups__in=group_ids))
 
 
 m2m_changed.connect(refresh_on_group_membership_change, sender=User.groups.through)
 m2m_changed.connect(refresh_on_group_membership_change, sender=Group.users.through)
+
+
+@receiver(pre_save, sender=User)
+def read_stored_activity(sender, instance, update_fields=None, **kwargs):
+    """
+    Read whether the account was active, before the save replaces it, for the receiver below.
+    """
+    if instance._state.adding or (update_fields is not None and 'is_active' not in update_fields):
+        return
+    instance._change_control_was_active = (
+        User.objects.filter(pk=instance.pk).values_list('is_active', flat=True).first()
+    )
+
+
+@receiver(post_save, sender=User)
+def refresh_on_user_activity_change(sender, instance, **kwargs):
+    """
+    The approval of a user counts only while their account is active.
+    """
+    was_active = instance.__dict__.pop('_change_control_was_active', None)
+    if was_active is not None and was_active != instance.is_active:
+        _refresh_for_rules(PolicyRule.objects.filter(Q(users=instance) | Q(groups__in=instance.groups.all())))
 
 
 @receiver(pre_save, sender=ChangeRequest)

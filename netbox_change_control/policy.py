@@ -8,6 +8,7 @@ without a request.
 
 from dataclasses import dataclass, field
 
+from django.db import transaction
 from netbox_branching.choices import BranchStatusChoices
 
 from netbox_change_control.choices import (
@@ -369,32 +370,33 @@ def sync_policies(change_request):
     Does nothing unless the request's policies follow its branch; see
     `ChangeRequest.policies_follow_branch`.
     """
-    if not change_request.policies_follow_branch:
-        return ChangeRequestPolicy.objects.filter(change_request=change_request)
+    attached = ChangeRequestPolicy.objects.filter(change_request=change_request)
+    # Two edits at once would both find a policy missing and both attach it.
+    with transaction.atomic():
+        if not change_request.lock_status() or not change_request.policies_follow_branch:
+            return attached
 
-    matches = {policy.pk: names for policy, names in match_policies(change_request.branch)}
+        matches = {policy.pk: names for policy, names in match_policies(change_request.branch)}
 
-    existing = {
-        binding.policy_id: binding for binding in ChangeRequestPolicy.objects.filter(change_request=change_request)
-    }
+        existing = {binding.policy_id: binding for binding in attached.all()}
 
-    for policy_id, names in matches.items():
-        if binding := existing.get(policy_id):
-            if binding.matched_object_types != names:
-                binding.matched_object_types = names
-                binding.save(update_fields=['matched_object_types'])
-        else:
-            ChangeRequestPolicy.objects.create(
-                change_request=change_request,
-                policy_id=policy_id,
-                matched_object_types=names,
-            )
+        for policy_id, names in matches.items():
+            if binding := existing.get(policy_id):
+                if binding.matched_object_types != names:
+                    binding.matched_object_types = names
+                    binding.save(update_fields=['matched_object_types'])
+            else:
+                ChangeRequestPolicy.objects.create(
+                    change_request=change_request,
+                    policy_id=policy_id,
+                    matched_object_types=names,
+                )
 
-    stale = [binding.pk for policy_id, binding in existing.items() if policy_id not in matches]
-    if stale:
-        ChangeRequestPolicy.objects.filter(pk__in=stale).delete()
+        stale = [binding.pk for policy_id, binding in existing.items() if policy_id not in matches]
+        if stale:
+            ChangeRequestPolicy.objects.filter(pk__in=stale).delete()
 
-    return ChangeRequestPolicy.objects.filter(change_request=change_request)
+    return attached
 
 
 def evaluate_change_request(change_request):

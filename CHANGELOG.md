@@ -17,6 +17,7 @@
 - **An automatic merge waits for a branch that is not ready.** It started, failed, and then stayed stopped.
 - **The approval of a deactivated user no longer counts** on an open change request, which returns to Needs review.
 - **A refused review keeps its decision and comment in the form.** The reviewer had to type them again.
+- **Two simultaneous edits no longer fail when they attach the same policy or check.** One of them ended with a server error.
 
 ## 0.9.0 - 2026-11-25
 

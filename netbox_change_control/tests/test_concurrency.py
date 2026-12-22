@@ -22,14 +22,14 @@ from netbox_branching.signals import post_merge
 from users.models import Group, User
 
 from netbox_change_control import policy
-from netbox_change_control.checks import BUILTIN_CHECKS
+from netbox_change_control.checks import BUILTIN_CHECKS, sync_checks
 from netbox_change_control.choices import ChangeRequestStatusChoices
 from netbox_change_control.events import (
     CHANGE_REQUEST_APPROVED,
     CHANGE_REQUEST_REVIEW_REQUESTED,
 )
 from netbox_change_control.lifecycle import refresh_status
-from netbox_change_control.models import ChangeComment, ChangeRequest, ChangeRequestPolicy, Review
+from netbox_change_control.models import ChangeComment, ChangeRequest, ChangeRequestPolicy, MergeCheck, Review
 from netbox_change_control.receivers import status as status_receivers
 from netbox_change_control.tests.base import ChangeControlTestCase, make_policy
 
@@ -242,6 +242,25 @@ class ConcurrentTransitionTest(TransactionTestCase):
         events = self._run(submit, submit)
 
         self.assertEqual(events.count(CHANGE_REQUEST_REVIEW_REQUESTED), 1)
+
+    def test_two_edits_at_once_attach_each_policy_and_check_once(self):
+        for model, sync in ((ChangeRequestPolicy, policy.sync_policies), (MergeCheck, sync_checks)):
+            with self.subTest(model=model.__name__):
+                model.objects.filter(change_request=self.cr).delete()
+                barrier = threading.Barrier(2)
+                save = model.save
+
+                def save_together(row, *args, barrier=barrier, save=save, **kwargs):
+                    self._meet(barrier)
+                    return save(row, *args, **kwargs)
+
+                def attach(sync=sync):
+                    sync(ChangeRequest.objects.get(pk=self.cr.pk))
+
+                with patch.object(model, 'save', save_together):
+                    self._run(attach, attach)
+
+                self.assertTrue(model.objects.filter(change_request=self.cr).exists())
 
     def test_a_comment_commits_while_a_transition_holds_the_lock(self):
         holding = threading.Event()

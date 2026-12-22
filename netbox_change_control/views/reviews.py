@@ -6,6 +6,7 @@ from netbox_change_control import forms
 from netbox_change_control.choices import ReviewDecisionChoices
 from netbox_change_control.models import Review
 from netbox_change_control.permissions import ADD_REVIEW_PERMISSION, own_statements
+from netbox_change_control.policy import review_snapshot_time
 
 __all__ = (
     'ReviewDeleteView',
@@ -78,4 +79,5 @@ def review_form_context(request, change_request):
         'review_blocked_reason': reason,
         'own_review': change_request.reviews.filter(reviewer=request.user).first(),
         'decision_choices': ReviewDecisionChoices.CHOICES,
+        'branch_state': review_snapshot_time(change_request.branch) if can_review else None,
     }

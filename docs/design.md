@@ -117,6 +117,8 @@ It deliberately does not use `transaction.on_commit`. Deferring past the commit 
 
 A review stores `branch_change_time`, the timestamp of the newest change in its branch when the review was submitted. A review is stale when the branch's newest change is later than that snapshot. The newest change is read from the branch's own change log whatever the branch is doing, so a stale approval stays stale during a sync or while the branch waits for its migrations.
 
+The review page sends back the branch state it showed. The review is refused if a newer change exists, and otherwise records the earlier of that state and the newest change, so a change saved at the same moment, or a state posted from the future, is never covered.
+
 This is preferable to a `stale` boolean maintained by signals, because a flag can drift while a derived value cannot. It also means approval invalidation needs no separate mechanism: stale approvals are simply excluded from the evaluation, the rules stop being satisfied, and `refresh_status` returns the request to Needs review.
 
 A revert of the branch counts as a change: its time is in the change request's history, so every review given before it is stale. That is how a revert asks for new reviews without a flag of its own.

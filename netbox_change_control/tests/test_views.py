@@ -2,7 +2,12 @@
 Tests for the review submission view.
 """
 
+import re
+from datetime import timedelta
+
 from django.test import RequestFactory, TestCase
+from django.urls import reverse
+from django.utils import timezone
 from netbox_branching.models import Branch
 from users.models import User
 
@@ -23,7 +28,9 @@ class SubmitReviewTest(ChangeControlTestCase):
         cls.reviewer.save()
 
     def _post(self, decision, comment=''):
-        request = RequestFactory().post('/', {'decision': decision, 'comment': comment})
+        request = RequestFactory().post(
+            '/', {'decision': decision, 'comment': comment, 'branch_state': timezone.now().isoformat()}
+        )
         request.user = self.reviewer
         # The view adds messages, which need a backing store on a synthetic request.
         from django.contrib.messages.storage.fallback import FallbackStorage
@@ -67,6 +74,99 @@ class SubmitReviewTest(ChangeControlTestCase):
     def test_a_failed_first_submission_creates_nothing(self):
         self._post(ReviewDecisionChoices.REJECT, '')
         self.assertEqual(Review.objects.filter(change_request=self.cr).count(), 0)
+
+
+class ReviewOfAnOldPageTest(ChangeControlTestCase):
+    """
+    A review covers what its page showed, on the review form and on the edit form of a review.
+
+    Moving the change window stands in for a branch edit: both are the newest change a review is
+    compared with, and a test branch has no change log.
+    """
+
+    branch_prefix = 'oldpage'
+
+    def setUp(self):
+        super().setUp()
+        self.reviewer.is_superuser = True
+        self.reviewer.save()
+        self.client.force_login(self.reviewer)
+
+    def _state_on(self, url):
+        page = self.client.get(url).content.decode()
+        found = re.search(r'name="branch_state" value="([^"]*)"', page)
+        return found.group(1) if found else ''
+
+    def _move_the_window(self):
+        self.cr.refresh_from_db()
+        self.cr.scheduled_end = (self.cr.scheduled_end or timezone.now()) + timedelta(days=1)
+        self.cr.save()
+
+    def _review(self, state, decision=ReviewDecisionChoices.APPROVE):
+        url = reverse('plugins:netbox_change_control:changerequest_review', args=[self.cr.pk])
+        self.client.post(url, {'decision': decision, 'comment': 'Seen', 'branch_state': state})
+        return self._status()
+
+    def _edit(self, state, decision, comment='Seen'):
+        url = reverse('plugins:netbox_change_control:review_edit', args=[self.cr.reviews.get().pk])
+        return self.client.post(url, {'decision': decision, 'comment': comment, 'branch_state': state})
+
+    def _status(self):
+        self.cr.refresh_from_db()
+        return self.cr.status
+
+    def test_the_review_form_refuses_a_review_of_an_older_state(self):
+        for page in (
+            self.cr.get_absolute_url(),
+            reverse('plugins:netbox_change_control:changerequest_reviews', args=[self.cr.pk]),
+        ):
+            with self.subTest(page=page):
+                self.cr.reviews.all().delete()
+                seen = self._state_on(page)
+                self._move_the_window()
+
+                self.assertEqual(self._review(seen), ChangeRequestStatusChoices.NEEDS_REVIEW)
+                self.assertFalse(self.cr.reviews.exists())
+
+                self.assertEqual(self._review(self._state_on(page)), ChangeRequestStatusChoices.APPROVED)
+
+    def test_the_edit_form_refuses_a_new_decision_on_an_older_state(self):
+        self._review(self._state_on(self.cr.get_absolute_url()), ReviewDecisionChoices.REJECT)
+        url = reverse('plugins:netbox_change_control:review_edit', args=[self.cr.reviews.get().pk])
+        seen = self._state_on(url)
+        self._move_the_window()
+
+        self._edit(seen, ReviewDecisionChoices.APPROVE)
+        self.assertEqual(self.cr.reviews.get().decision, ReviewDecisionChoices.REJECT)
+
+        self._edit(seen, ReviewDecisionChoices.REJECT, comment='Typo corrected')
+        self.assertEqual(self.cr.reviews.get().comment, 'Typo corrected')
+        self.assertTrue(self.cr.reviews.get().is_stale)
+
+        self._edit(self._state_on(url), ReviewDecisionChoices.APPROVE)
+        self.assertEqual(self._status(), ChangeRequestStatusChoices.APPROVED)
+
+    def test_a_state_in_the_future_does_not_cover_later_changes(self):
+        later = (timezone.now() + timedelta(days=365)).isoformat()
+
+        self.assertEqual(self._review(later), ChangeRequestStatusChoices.APPROVED)
+        self._move_the_window()
+
+        self.assertEqual(self._status(), ChangeRequestStatusChoices.NEEDS_REVIEW)
+
+    def test_a_change_made_while_the_review_is_saved_makes_it_stale(self):
+        review = Review(change_request=self.cr, reviewer=self.reviewer, decision=ReviewDecisionChoices.APPROVE)
+        review.seen_change_time = timezone.now()
+        review.full_clean()
+        self._move_the_window()
+
+        review.save()
+
+        self.assertTrue(review.is_stale)
+
+    def test_a_review_without_a_state_is_refused(self):
+        self.assertEqual(self._review(''), ChangeRequestStatusChoices.NEEDS_REVIEW)
+        self.assertFalse(self.cr.reviews.exists())
 
 
 class ReviewEditPermissionTest(TestCase):
@@ -140,6 +240,7 @@ class ReviewEditPermissionTest(TestCase):
             {
                 'decision': ReviewDecisionChoices.COMMENT,
                 'comment': 'edited',
+                'branch_state': timezone.now().isoformat(),
                 'reviewer': self.theirs.pk,
                 'change_request': self.cr.pk,
             },

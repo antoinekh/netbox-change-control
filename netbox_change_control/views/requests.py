@@ -168,6 +168,7 @@ class SubmitReviewView(View):
         )
         review.decision = form.cleaned_data['decision']
         review.comment = form.cleaned_data['comment']
+        review.seen_change_time = form.cleaned_data['branch_state']
 
         try:
             review.full_clean()

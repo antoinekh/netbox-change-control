@@ -7,6 +7,7 @@ reviewer finds it in either place.
 <div class="card-footer">
   <form action="{% url 'plugins:netbox_change_control:changerequest_review' pk=object.pk %}" method="post">
     {% csrf_token %}
+    <input type="hidden" name="branch_state" value="{{ branch_state|date:'c' }}" autocomplete="off">
     <div class="mb-2">
       {% comment %}
       Preselect the standing decision. Without it a reviewer editing their own review saw

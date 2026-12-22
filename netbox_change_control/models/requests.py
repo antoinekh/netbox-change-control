@@ -749,6 +749,10 @@ class Review(NetBoxModel):
         help_text=_('Timestamp of the most recent branch change when this review was submitted.'),
     )
 
+    # The branch state the reviewer's page showed, set by a form whose review restates a position;
+    # None for a caller which showed no page, such as the REST API.
+    seen_change_time = None
+
     class Meta:
         ordering = ('-created',)
         constraints = (
@@ -803,7 +807,12 @@ class Review(NetBoxModel):
             refresh_snapshot = self._state.adding or getattr(self, '_loaded_decision', self.decision) != self.decision
 
         if refresh_snapshot and self.change_request_id:
-            self.branch_change_time = review_snapshot_time(self.change_request.branch)
+            snapshot = review_snapshot_time(self.change_request.branch)
+            if snapshot is not None and self.seen_change_time is not None:
+                # The earlier one: a change saved since the validation stays uncovered, and a
+                # posted time in the future covers nothing more.
+                snapshot = min(snapshot, self.seen_change_time)
+            self.branch_change_time = snapshot
             if 'update_fields' in kwargs and kwargs['update_fields'] is not None:
                 kwargs['update_fields'] = {*kwargs['update_fields'], 'branch_change_time'}
 
@@ -825,6 +834,8 @@ class Review(NetBoxModel):
         return review_is_stale(self, last_change_time(self.change_request.branch))
 
     def clean(self):
+        from netbox_change_control.policy import last_change_time
+
         super().clean()
         if self.change_request_id and not self.change_request.is_open:
             raise ValidationError(
@@ -836,3 +847,12 @@ class Review(NetBoxModel):
         if self.change_request_id and self.reviewer_id:
             if self.change_request.requester_id == self.reviewer_id:
                 raise ValidationError({'reviewer': _('A user cannot review their own change request.')})
+        if self.change_request_id and self.seen_change_time is not None:
+            latest_change = last_change_time(self.change_request.branch)
+            if latest_change is not None and latest_change > self.seen_change_time:
+                raise ValidationError(
+                    _(
+                        'The branch or the change window changed after you opened this page, so your review was not '
+                        'recorded. Open the change request again, check its changes, then submit your review.'
+                    )
+                )

@@ -183,6 +183,21 @@ def test_a_rejection_an_approval_and_a_review_gone_stale(api, people, branch, lo
     expect(requester.get_by_text('Stale', exact=True).first).to_be_visible()
 
 
+def test_a_review_of_an_older_page_is_refused(api, people, branch, login):
+    requester, reviewer = login(people.requester), login(people.reviewer)
+    url = open_request(requester, api, branch)
+    submit(requester)
+
+    reviewer.goto(url)
+    edit_branch(api, branch)
+    reviewer.get_by_role('button', name='Submit review').click()
+    expect(reviewer.get_by_text('changed after you opened this page')).to_be_visible()
+    assert status_of(requester, url) == 'Needs review'
+
+    approve(reviewer, url)
+    assert status_of(requester, url) == 'Approved'
+
+
 def test_return_to_draft_abandon_and_reopen(api, people, branch, login):
     requester = login(people.requester)
     url = open_request(requester, api, branch)

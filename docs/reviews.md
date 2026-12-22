@@ -15,7 +15,11 @@ A reviewer holds at most one review per change request. Submitting again replace
 
     A user cannot review their own change request, and requesting changes requires a comment. Both are enforced on the model. Only the requester is blocked: a user who made changes in the branch, but did not open the request, can review it.
 
-A review records which branch state it was made against, and it also covers the change window: a new window makes it stale, as a new change in the branch does. Submitting the form always refreshes that snapshot, because pressing submit restates your position. Editing a review any other way, such as correcting a typo through the object edit form or a bulk edit, deliberately does **not** refresh it. Otherwise an incidental edit would silently revalidate a stale approval against branch content the reviewer never saw. Changing the decision does refresh it, since that is a genuine restatement.
+A review records which branch state it was made against, and it also covers the change window: a new window makes it stale, as a new change in the branch does. Submitting the form always refreshes that snapshot, because pressing submit restates your position.
+
+A review covers the branch as it was when you opened the page with the form. If the branch or the change window changed since, the review is refused: open the change request again, check its changes, and submit your review. The REST API shows no page, so a review sent there covers the branch as it is at that moment.
+
+Editing a review any other way, such as correcting a typo through the object edit form or a bulk edit, deliberately does **not** refresh it. Otherwise an incidental edit would silently revalidate a stale approval against branch content the reviewer never saw. Changing the decision does refresh it, since that is a genuine restatement.
 
 ## Reviewing individual changes
 
@@ -41,7 +45,7 @@ The edit form exposes only the decision, the comment and tags. The reviewer and 
 
 The REST API enforces the same thing from the other direction: `reviewer` is read-only and always the caller, so a token cannot post an approval attributed to somebody else. Naming another user is not an error; the review is simply recorded as yours.
 
-Changing the decision through this form counts as a restatement, so it refreshes the branch snapshot the same way submitting the review form does. Editing only the comment does not.
+Changing the decision through this form counts as a restatement, so it refreshes the branch snapshot, and is refused on an old page, the same way submitting the review form does. Editing only the comment does not.
 
 ## Markdown in comments
 

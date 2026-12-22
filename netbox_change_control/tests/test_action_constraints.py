@@ -13,6 +13,7 @@ constraint and on one outside it.
 
 from django.test import Client
 from django.urls import reverse
+from django.utils import timezone
 from users.models import ObjectPermission, User
 
 from netbox_change_control.choices import (
@@ -96,8 +97,9 @@ class ActionConstraintTest(ChangeControlTestCase):
             priority=ChangeRequestPriorityChoices.HIGH,
         )
 
-        self._post('changerequest_review', self.cr.pk, {'decision': 'approve'})
-        self._post('changerequest_review', urgent.pk, {'decision': 'approve'})
+        approval = {'decision': 'approve', 'branch_state': timezone.now().isoformat()}
+        self._post('changerequest_review', self.cr.pk, approval)
+        self._post('changerequest_review', urgent.pk, approval)
 
         self.assertFalse(Review.objects.filter(change_request=self.cr, reviewer=self.me).exists())
         self.assertEqual(self._status(self.cr), ChangeRequestStatusChoices.NEEDS_REVIEW)

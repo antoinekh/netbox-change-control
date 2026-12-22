@@ -826,6 +826,11 @@ class Review(NetBoxModel):
 
     def clean(self):
         super().clean()
+        if self.change_request_id and not self.change_request.is_open:
+            raise ValidationError(
+                _('This change request is %(status)s, so it can no longer be reviewed.')
+                % {'status': self.change_request.get_status_display().lower()}
+            )
         if self.decision == ReviewDecisionChoices.REJECT and not self.comment:
             raise ValidationError({'comment': _('A comment is required when requesting changes.')})
         if self.change_request_id and self.reviewer_id:

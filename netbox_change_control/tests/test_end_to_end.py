@@ -9,6 +9,7 @@ is the author of the change.
 import uuid
 from datetime import timedelta
 
+from core.choices import ObjectChangeActionChoices
 from django.conf import settings
 from django.test import RequestFactory, TransactionTestCase, override_settings
 from django.utils import timezone
@@ -21,7 +22,9 @@ from users.models import Group, User
 from utilities.exceptions import AbortRequest, AbortTransaction
 
 from netbox_change_control.choices import ChangeRequestStatusChoices, HistoryActionChoices, ReviewDecisionChoices
+from netbox_change_control.lifecycle import refresh_status
 from netbox_change_control.models import ChangeRequest
+from netbox_change_control.policy import last_change_time
 from netbox_change_control.tests.base import approve, grant, make_policy
 
 PROTECT_MAIN = {
@@ -116,6 +119,15 @@ class EndToEndTest(TransactionTestCase):
         MergeBranchJob.handle(job, commit=True)
         job.refresh_from_db()
         return job
+
+    def _edit_in_the_branch(self):
+        from dcim.models import Site
+
+        with activate_branch(self.branch), event_tracking(self._request(self.author)):
+            site = Site.objects.get(pk=self.site.pk)
+            site.snapshot()
+            site.description = 'Changed after the approval'
+            site.save()
 
     def _close_the_window(self):
         now = timezone.now()
@@ -229,3 +241,45 @@ class EndToEndTest(TransactionTestCase):
                 HistoryActionChoices.REVERTED,
             ],
         )
+
+    def test_a_stale_approval_stays_stale_while_the_branch_is_not_ready(self):
+        self._edit_in_the_branch()
+        self.cr.refresh_from_db()
+        self.assertEqual(self.cr.status, ChangeRequestStatusChoices.NEEDS_REVIEW)
+
+        for branch_status in (
+            BranchStatusChoices.PENDING_MIGRATIONS,
+            BranchStatusChoices.MIGRATING,
+            BranchStatusChoices.SYNCING,
+            BranchStatusChoices.MERGING,
+            BranchStatusChoices.FAILED,
+        ):
+            with self.subTest(branch_status=branch_status):
+                Branch.objects.filter(pk=self.branch.pk).update(status=branch_status)
+
+                status = refresh_status(ChangeRequest.objects.get(pk=self.cr.pk))
+
+                self.assertEqual(status, ChangeRequestStatusChoices.NEEDS_REVIEW)
+
+        # The branch cannot be deleted in a transitional status.
+        Branch.objects.filter(pk=self.branch.pk).update(status=BranchStatusChoices.READY)
+
+    def test_a_branch_without_a_schema_does_not_take_the_changes_of_main(self):
+        change_in_main = self.site.to_objectchange(ObjectChangeActionChoices.ACTION_UPDATE)
+        change_in_main.request_id = uuid.uuid4()
+        change_in_main.user = self.author
+        change_in_main.save()
+        self.branch.deprovision()
+
+        for branch_status, last_sync in (
+            (BranchStatusChoices.NEW, None),
+            (BranchStatusChoices.PROVISIONING, None),
+            (BranchStatusChoices.FAILED, None),
+            (BranchStatusChoices.ARCHIVED, timezone.now()),
+        ):
+            with self.subTest(branch_status=branch_status):
+                Branch.objects.filter(pk=self.branch.pk).update(status=branch_status, last_sync=last_sync)
+
+                self.assertIsNone(last_change_time(Branch.objects.get(pk=self.branch.pk)))
+
+        Branch.objects.filter(pk=self.branch.pk).update(status=BranchStatusChoices.READY)

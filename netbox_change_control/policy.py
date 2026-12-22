@@ -8,6 +8,8 @@ without a request.
 
 from dataclasses import dataclass, field
 
+from netbox_branching.choices import BranchStatusChoices
+
 from netbox_change_control.choices import (
     ChangeRequestStatusChoices,
     ConditionStateChoices,
@@ -114,6 +116,35 @@ class PolicyEvaluation:
         return messages
 
 
+def _has_schema(branch):
+    """
+    Whether the branch has a schema of its own, with the change log of its edits.
+    """
+    if branch.status == BranchStatusChoices.FAILED:
+        # A failed provisioning drops the schema and a failed migration keeps it; only a
+        # provisioning that succeeded sets the sync time.
+        return branch.last_sync is not None
+    return branch.status not in (
+        BranchStatusChoices.NEW,
+        BranchStatusChoices.PROVISIONING,
+        BranchStatusChoices.ARCHIVED,
+    )
+
+
+def _newest_branch_change_time(branch):
+    """
+    Return the time of the newest change made in the branch, or None.
+
+    Read whatever the branch is doing: `Branch.get_unmerged_changes()` of netbox-branching 1.2.4
+    is empty unless the branch is ready, so stale approvals would count again during a sync or
+    while the branch waits for its migrations.
+    """
+    # Without a schema, PostgreSQL would resolve the change log to the one of main.
+    if not _has_schema(branch):
+        return None
+    return branch.get_changes().order_by('-time').values_list('time', flat=True).first()
+
+
 def last_change_time(branch):
     """
     Return the time of the newest change the reviews of this branch's request cover, or None:
@@ -127,7 +158,7 @@ def last_change_time(branch):
     if branch is None:
         return None
     times = [
-        branch.get_unmerged_changes().order_by('-time').values_list('time', flat=True).first(),
+        _newest_branch_change_time(branch),
         HistoryEntry.objects.filter(
             change_request__branch=branch,
             action__in=(HistoryActionChoices.REVERTED, HistoryActionChoices.WINDOW_CHANGED),

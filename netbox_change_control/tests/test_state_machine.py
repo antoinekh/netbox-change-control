@@ -17,6 +17,7 @@ from core.models import ObjectChange
 from django.core.exceptions import ValidationError
 from django.test import TestCase
 from django.utils import timezone
+from netbox_branching.choices import BranchStatusChoices
 from netbox_branching.models import Branch
 from netbox_branching.signals import post_merge, post_revert
 from netbox_branching.utilities import activate_branch
@@ -102,7 +103,7 @@ class BranchClock:
     def __init__(self):
         self.time = None
 
-    def get_unmerged_changes(self):
+    def get_changes(self):
         clock = self
 
         class Changes:
@@ -128,6 +129,8 @@ class Walk:
         self.rng = random.Random(seed)
         self.steps = []
         self.branch = make_branch('walk', f'{test._testMethodName}-{seed}')
+        # Only a provisioned branch has a change log for the clock to stand in for.
+        Branch.objects.filter(pk=self.branch.pk).update(status=BranchStatusChoices.READY)
         self.spare = make_branch('walk-spare', f'{test._testMethodName}-{seed}')
         self.cr = ChangeRequest.objects.create(branch=self.branch, title='Walk', requester=test.requester)
         self.object_id = 0
@@ -331,7 +334,7 @@ class StateMachineTest(TestCase):
     def setUp(self):
         self.reached = set()
         self.clock = BranchClock()
-        patcher = patch.object(Branch, 'get_unmerged_changes', self.clock.get_unmerged_changes)
+        patcher = patch.object(Branch, 'get_changes', self.clock.get_changes)
         patcher.start()
         self.addCleanup(patcher.stop)
 

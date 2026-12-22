@@ -136,7 +136,7 @@ Fixture classes must declare no tests of their own. Subclassing a class which ha
 
 Unit tests construct branches without provisioning a PostgreSQL schema. Two consequences worth knowing:
 
-- `Branch.get_unmerged_changes()` returns nothing, so nothing is ever stale by default. Tests that exercise staleness drive the branch timestamp through a patched clock.
+- The branch has no change log, so nothing is ever stale by default. Tests that exercise staleness drive the branch timestamp through a patched clock.
 - A plain `ChangeDiff.save()` rewrites `object_repr` from the live object, so do not assert on a repr the test set itself. Since branching 1.1.3 it is left alone when `update_fields` excludes it.
 
 ## Testing webhooks

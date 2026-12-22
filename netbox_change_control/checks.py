@@ -186,12 +186,12 @@ def sync_checks(change_request, expected=None):
                 check.required = required
                 check.save(update_fields=['label', 'required'])
         else:
-            MergeCheck.objects.create(
+            # Another edit can add the row meanwhile, and a lock would make a comment, which runs
+            # the checks, wait for a transition to end.
+            MergeCheck.objects.get_or_create(
                 change_request=change_request,
                 name=name,
-                label=label,
-                required=required,
-                status=MergeCheckStatusChoices.PENDING,
+                defaults={'label': label, 'required': required, 'status': MergeCheckStatusChoices.PENDING},
             )
 
     obsolete = [c.pk for name, c in existing.items() if name not in expected]

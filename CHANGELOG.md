@@ -10,6 +10,7 @@
 ### Fixed
 
 - **The `return-to-draft` REST action needs only `change_changerequest`**, as documented. It also required `add_changerequest`.
+- **A completed or abandoned change request takes no new or edited review.** The REST API and the review form accepted them.
 
 ## 0.9.0 - 2026-11-25
 

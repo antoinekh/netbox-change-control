@@ -11,7 +11,7 @@ from rest_framework import status
 from users.models import ObjectPermission, User
 from utilities.testing import APITestCase
 
-from netbox_change_control.choices import MergeCheckStatusChoices, ReviewDecisionChoices
+from netbox_change_control.choices import ChangeRequestStatusChoices, MergeCheckStatusChoices, ReviewDecisionChoices
 from netbox_change_control.models import (
     ChangeRequest,
     MergeCheck,
@@ -313,8 +313,6 @@ class ReportedCheckRowTest(ChangeControlAPITestCase):
         self.assertIsNotNone(self._report({'status': 'failure'}).completed)
 
     def test_a_finished_request_refuses_a_report(self):
-        from netbox_change_control.choices import ChangeRequestStatusChoices
-
         ChangeRequest.objects.filter(pk=self.cr.pk).update(status=ChangeRequestStatusChoices.COMPLETED)
 
         response = self.client.patch(self.url, {'status': 'success'}, format='json', **self.header)
@@ -407,8 +405,6 @@ class FinishedRequestIsReadOnlyTest(ChangeControlAPITestCase):
     """
 
     def setUp(self):
-        from netbox_change_control.choices import ChangeRequestStatusChoices
-
         super().setUp()
         self.cr = ChangeRequest.objects.create(
             branch=Branch.objects.create(name='finished'), title='T', requester=self.user
@@ -428,3 +424,31 @@ class FinishedRequestIsReadOnlyTest(ChangeControlAPITestCase):
         response = self.client.patch(self.url, {'comments': 'Post-merge note'}, format='json', **self.header)
 
         self.assertHttpStatus(response, status.HTTP_200_OK)
+
+    def test_its_reviews_cannot_be_added_or_rewritten(self):
+        cr = ChangeRequest.objects.create(
+            branch=Branch.objects.create(name='finished-review'),
+            title='T',
+            requester=User.objects.create(username='finished-requester'),
+        )
+        review = Review.objects.create(change_request=cr, reviewer=self.user, decision=ReviewDecisionChoices.APPROVE)
+        unreviewed = ChangeRequest.objects.create(
+            branch=Branch.objects.create(name='finished-unreviewed'), title='T', requester=cr.requester
+        )
+        self._grant(['view', 'add', 'change'], Review)
+        reviews = reverse('plugins-api:netbox_change_control-api:review-list')
+        own_review = reverse('plugins-api:netbox_change_control-api:review-detail', args=[review.pk])
+
+        for finished in ChangeRequestStatusChoices.TERMINAL:
+            ChangeRequest.objects.filter(pk__in=(cr.pk, unreviewed.pk)).update(status=finished)
+            with self.subTest(status=finished, write='add'):
+                data = {'change_request': unreviewed.pk, 'decision': 'approve'}
+                response = self.client.post(reviews, data, format='json', **self.header)
+                self.assertHttpStatus(response, status.HTTP_400_BAD_REQUEST)
+                self.assertFalse(unreviewed.reviews.exists())
+            with self.subTest(status=finished, write='change'):
+                data = {'decision': 'reject', 'comment': 'After the fact'}
+                response = self.client.patch(own_review, data, format='json', **self.header)
+                self.assertHttpStatus(response, status.HTTP_400_BAD_REQUEST)
+                review.refresh_from_db()
+                self.assertEqual(review.decision, ReviewDecisionChoices.APPROVE)

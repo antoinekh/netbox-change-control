@@ -8,6 +8,7 @@ from datetime import timedelta
 from django.test import RequestFactory, TestCase
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.html import escape
 from netbox_branching.models import Branch
 from users.models import User
 
@@ -129,6 +130,26 @@ class ReviewOfAnOldPageTest(ChangeControlTestCase):
                 self.assertFalse(self.cr.reviews.exists())
 
                 self.assertEqual(self._review(self._state_on(page)), ChangeRequestStatusChoices.APPROVED)
+
+    def test_a_refused_review_comes_back_once_in_the_form(self):
+        self._review(self._state_on(self.cr.get_absolute_url()), ReviewDecisionChoices.COMMENT)
+        self._move_the_window()
+        cases = (
+            ('older state', timezone.now() - timedelta(days=1), 'Typed <b> text'),
+            ('no comment', timezone.now(), ''),
+        )
+        for name, state, comment in cases:
+            with self.subTest(name):
+                url = reverse('plugins:netbox_change_control:changerequest_review', args=[self.cr.pk])
+                sent = {'decision': ReviewDecisionChoices.REJECT, 'comment': comment, 'branch_state': state.isoformat()}
+
+                refused = self.client.post(url, sent, follow=True)
+                self.assertContains(refused, '<option value="reject" selected>')
+                self.assertContains(refused, f'placeholder="Comment">{escape(comment)}</textarea>')
+
+                next_visit = self.client.get(self.cr.get_absolute_url())
+                self.assertContains(next_visit, '<option value="comment" selected>')
+                self.assertContains(next_visit, 'placeholder="Comment">Seen</textarea>')
 
     def test_the_edit_form_refuses_a_new_decision_on_an_older_state(self):
         self._review(self._state_on(self.cr.get_absolute_url()), ReviewDecisionChoices.REJECT)

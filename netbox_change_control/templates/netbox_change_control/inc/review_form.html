@@ -10,19 +10,19 @@ reviewer finds it in either place.
     <input type="hidden" name="branch_state" value="{{ branch_state|date:'c' }}" autocomplete="off">
     <div class="mb-2">
       {% comment %}
-      Preselect the standing decision. Without it a reviewer editing their own review saw
+      Preselect the standing decision, or the one just refused. Without it a reviewer editing their own review saw
       their comment prefilled but the decision reset to Approve, so the form silently offered
       to turn a "Request changes" into an approval.
       {% endcomment %}
       <select name="decision" class="form-select">
         {% for value, label, color in decision_choices %}
-        <option value="{{ value }}" {% if own_review.decision == value %}selected{% endif %}>{{ label }}</option>
+        <option value="{{ value }}" {% if shown_review.decision == value %}selected{% endif %}>{{ label }}</option>
         {% endfor %}
       </select>
     </div>
     <div class="mb-2">
       <textarea name="comment" rows="4" class="form-control font-monospace"
-                placeholder="{% trans 'Comment' %}">{{ own_review.comment|default:'' }}</textarea>
+                placeholder="{% trans 'Comment' %}">{{ shown_review.comment|default:'' }}</textarea>
       <div class="form-text">
         <i class="mdi mdi-information-outline" aria-hidden="true"></i>
         {% trans "Markdown syntax is supported." %}

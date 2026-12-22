@@ -12,6 +12,7 @@ __all__ = (
     'ReviewDeleteView',
     'ReviewEditView',
     'ReviewView',
+    'keep_refused_review',
     'review_eligibility',
     'review_form_context',
 )
@@ -69,15 +70,31 @@ def review_eligibility(request, change_request):
     return True, ''
 
 
+def _refused_review_key(change_request):
+    return f'netbox_change_control.refused_review.{change_request.pk}'
+
+
+def keep_refused_review(request, change_request):
+    """
+    Keep what the reviewer typed for the next page with the review form, which a redirect loses.
+    """
+    request.session[_refused_review_key(change_request)] = {
+        'decision': request.POST.get('decision', ''),
+        'comment': request.POST.get('comment', ''),
+    }
+
+
 def review_form_context(request, change_request):
     """
     What the review form needs, on every page that renders it.
     """
     can_review, reason = review_eligibility(request, change_request)
+    own_review = change_request.reviews.filter(reviewer=request.user).first()
     return {
+        'shown_review': request.session.pop(_refused_review_key(change_request), None) or own_review,
         'can_review': can_review,
         'review_blocked_reason': reason,
-        'own_review': change_request.reviews.filter(reviewer=request.user).first(),
+        'own_review': own_review,
         'decision_choices': ReviewDecisionChoices.CHOICES,
         'branch_state': review_snapshot_time(change_request.branch) if can_review else None,
     }

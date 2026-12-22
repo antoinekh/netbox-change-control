@@ -190,8 +190,10 @@ def test_a_review_of_an_older_page_is_refused(api, people, branch, login):
 
     reviewer.goto(url)
     edit_branch(api, branch)
+    reviewer.locator('textarea[name=comment]').fill('Typed before the refusal')
     reviewer.get_by_role('button', name='Submit review').click()
     expect(reviewer.get_by_text('changed after you opened this page')).to_be_visible()
+    expect(reviewer.locator('textarea[name=comment]')).to_have_value('Typed before the refusal')
     assert status_of(requester, url) == 'Needs review'
 
     approve(reviewer, url)

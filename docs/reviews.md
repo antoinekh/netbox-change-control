@@ -17,7 +17,7 @@ A reviewer holds at most one review per change request. Submitting again replace
 
 A review records which branch state it was made against, and it also covers the change window: a new window makes it stale, as a new change in the branch does. Submitting the form always refreshes that snapshot, because pressing submit restates your position.
 
-A review covers the branch as it was when you opened the page with the form. If the branch or the change window changed since, the review is refused: open the change request again, check its changes, and submit your review. The REST API shows no page, so a review sent there covers the branch as it is at that moment.
+A review covers the branch as it was when you opened the page with the form. If the branch or the change window changed since, the review is refused: check the changes of the request, and submit your review again. The form keeps the decision and the comment that you entered. The REST API shows no page, so a review sent there covers the branch as it is at that moment.
 
 Editing a review any other way, such as correcting a typo through the object edit form or a bulk edit, deliberately does **not** refresh it. Otherwise an incidental edit would silently revalidate a stale approval against branch content the reviewer never saw. Changing the decision does refresh it, since that is a genuine restatement.
 

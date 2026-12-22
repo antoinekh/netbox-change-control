@@ -21,7 +21,7 @@ from netbox_change_control.permissions import (
     save_if_permitted,
 )
 
-from .reviews import review_form_context
+from .reviews import keep_refused_review, review_form_context
 
 __all__ = (
     'AbandonChangeRequestView',
@@ -157,9 +157,7 @@ class SubmitReviewView(View):
 
         form = forms.ReviewForm(request.POST)
         if not form.is_valid():
-            for error in form.errors.values():
-                messages.error(request, error)
-            return redirect(change_request.get_absolute_url())
+            return self._refuse(request, change_request, form.errors.values())
 
         # Validate before writing. Writing first and deleting on failure destroyed the
         # reviewer's previous, valid review whenever an edit failed validation, for example
@@ -174,9 +172,7 @@ class SubmitReviewView(View):
         try:
             review.full_clean()
         except ValidationError as e:
-            for error in e.messages:
-                messages.error(request, error)
-            return redirect(change_request.get_absolute_url())
+            return self._refuse(request, change_request, e.messages)
 
         # Submitting through the form is a deliberate restatement, so the branch snapshot is
         # refreshed even when the decision is unchanged.
@@ -185,10 +181,18 @@ class SubmitReviewView(View):
         if not save_if_permitted(
             request.user, ADD_REVIEW_PERMISSION, review, lambda: review.save(refresh_snapshot=True)
         ):
-            messages.error(request, _('You do not have permission to review this change request.'))
-            return redirect(change_request.get_absolute_url())
+            return self._refuse(
+                request, change_request, [_('You do not have permission to review this change request.')]
+            )
 
         messages.success(request, _('Review recorded.'))
+        return redirect(change_request.get_absolute_url())
+
+    @staticmethod
+    def _refuse(request, change_request, errors):
+        for error in errors:
+            messages.error(request, error)
+        keep_refused_review(request, change_request)
         return redirect(change_request.get_absolute_url())
 
 

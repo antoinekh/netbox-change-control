@@ -145,6 +145,8 @@ curl -X POST "$NETBOX/api/plugins/change-control/change-comments/" \
 
 `change_diff` has to be a change in the request's own branch. Crossing them is refused with a 400, because such a comment would be invisible on the tab it belongs to and counted as an open thread on a request it does not describe.
 
+A comment cannot be moved: a new `change_request`, `change_diff` or `parent` on an existing comment is refused with a 400.
+
 Reply within a thread by naming its root comment as `parent`. A reply must sit on the same change as its parent, and replies are one level deep: a reply to a reply joins the same thread.
 
 ## Moving a change request through its lifecycle

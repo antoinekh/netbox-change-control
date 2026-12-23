@@ -277,6 +277,9 @@ class ChangeCommentSerializer(NetBoxModelSerializer):
                 attrs['author'] = request.user
                 if (diff := attrs.get('change_diff')) and not may_view_diffs(request.user, diff.branch):
                     raise PermissionDenied('You do not have permission to view the changes in this branch.')
+            elif moved := _changed_fields(self.instance, attrs) & {'change_request', 'change_diff', 'parent'}:
+                # The checks on a new comment do not run again, so a move could reach a closed request.
+                raise serializers.ValidationError(dict.fromkeys(moved, 'A comment cannot be moved.'))
             elif not may_rewrite(request.user, self.instance.author_id):
                 # Resolving a thread is what `change_changecomment` is for, whoever wrote it.
                 if rewritten := _changed_fields(self.instance, attrs) - {'resolved'}:

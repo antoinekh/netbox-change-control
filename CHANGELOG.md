@@ -20,6 +20,7 @@
 
 - **NetBox no longer logs a "No pre-change snapshot" warning each time the plugin changes a change request, review, thread or check.**
 - **The changes of a branch show only to a user who holds `view_changediff` and may view that branch**, as in netbox-branching 1.3: on the Changes tab, in the conflict list and for new comments. The Changes tab opened by its address needed only view on the change request.
+- **A comment can no longer be moved** to another change request, change or thread through the REST API. A move could reach a completed or abandoned change request, which takes no new comment.
 - **The `return-to-draft` REST action needs only `change_changerequest`**, as documented. It also required `add_changerequest`.
 - **The reviews of a completed or abandoned change request can no longer be added, edited or deleted.** The REST API and the review form accepted them, also when the request finished while the review was saved.
 - **A stale approval no longer counts again while the branch syncs or waits for its migrations.** The request could return to Approved and announce it.

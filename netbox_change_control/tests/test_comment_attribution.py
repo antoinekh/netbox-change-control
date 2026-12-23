@@ -102,6 +102,7 @@ class ChangeCommentOwnershipAPITest(APITestCase):
         permission = ObjectPermission.objects.create(name='comment', actions=['view', 'change'])
         permission.object_types.add(ContentType.objects.get_for_model(ChangeComment))
         permission.users.add(self.user)
+        grant(self.user, ['view'], Branch, ChangeDiff)
 
     def _patch(self, comment, data):
         return self.client.patch(
@@ -137,6 +138,33 @@ class ChangeCommentOwnershipAPITest(APITestCase):
         """
         response = self._patch(self.theirs, {'resolved': True, 'text': 'Do not merge.'})
         self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+    def test_an_own_comment_cannot_be_moved(self):
+        """
+        A new comment is refused on a closed request, so a move must not reach one either.
+        """
+        closed = ChangeRequest.objects.create(
+            branch=make_branch('comment-owner-closed', 'x'), title='Closed', requester=self.colleague
+        )
+        diff = make_diff(closed.branch)
+        closed.abandon()
+        moves = (
+            {'change_request': closed.pk, 'change_diff': diff.pk},
+            {'parent': self.theirs.pk},
+            {'change_diff': None},
+        )
+        for move in moves:
+            with self.subTest(sorted(move)):
+                response = self._patch(self.mine, move)
+                self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+                self.assertEqual(set(response.data), set(move))
+
+        same = {
+            'change_request': self.mine.change_request_id,
+            'change_diff': self.mine.change_diff_id,
+            'text': 'Edited',
+        }
+        self.assertEqual(self._patch(self.mine, same).status_code, status.HTTP_200_OK)
 
     def test_an_own_comment_can_be_rewritten(self):
         response = self._patch(self.mine, {'text': 'Edited'})

@@ -15,6 +15,7 @@ from unittest.mock import patch
 
 from core.models import ObjectChange
 from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.test import TestCase
 from django.utils import timezone
 from netbox_branching.choices import BranchStatusChoices
@@ -22,6 +23,7 @@ from netbox_branching.models import Branch
 from netbox_branching.signals import post_merge, post_revert
 from netbox_branching.utilities import activate_branch
 from users.models import Group, User
+from utilities.exceptions import AbortRequest
 
 from netbox_change_control.choices import (
     ChangeRequestStatusChoices,
@@ -163,7 +165,13 @@ class Walk:
         return self.review(cr, ReviewDecisionChoices.REJECT)
 
     def withdraw_review(self, cr):
-        return bool(Review.objects.filter(change_request=cr).delete()[0])
+        try:
+            with transaction.atomic():
+                return bool(Review.objects.filter(change_request=cr).delete()[0])
+        except AbortRequest:
+            if cr.is_open:
+                raise
+            return False
 
     def return_to_draft(self, cr):
         return cr.can_return_to_draft and cr.return_to_draft()
@@ -311,6 +319,7 @@ class Walk:
         record = (
             sorted(after.checks.values_list('name', 'status', 'summary')),
             sorted(after.policy_bindings.values_list('policy_id', flat=True)),
+            sorted(after.reviews.values_list('reviewer_id', 'decision', 'comment')),
             [getattr(after, name) for name in ChangeRequest.RECORD_FIELDS],
         )
         if after.is_open:
@@ -318,7 +327,7 @@ class Walk:
         elif self.record is None or before.is_open:
             self.record = record
         elif record != self.record:
-            self.fail('A finished request changed its checks, its policies or its record.')
+            self.fail('A finished request changed its checks, its policies, its reviews or its record.')
 
 
 class StateMachineTest(TestCase):

@@ -7,6 +7,7 @@ from django.views.generic import View
 from netbox.object_actions import AddObject, BulkDelete, BulkEdit, BulkExport
 from netbox.views import generic
 from utilities.views import ViewTab, register_model_view
+from utilities.exceptions import AbortRequest
 
 from netbox_change_control import filtersets, forms, tables
 from netbox_change_control.checks import checks_for_display
@@ -178,9 +179,13 @@ class SubmitReviewView(View):
         # refreshed even when the decision is unchanged.
         # The review's own signal recomputes the status; recomputing it again here from the
         # change request loaded before the save would announce the same transition twice.
-        if not save_if_permitted(
-            request.user, ADD_REVIEW_PERMISSION, review, lambda: review.save(refresh_snapshot=True)
-        ):
+        try:
+            permitted = save_if_permitted(
+                request.user, ADD_REVIEW_PERMISSION, review, lambda: review.save(refresh_snapshot=True)
+            )
+        except AbortRequest as e:
+            return self._refuse(request, change_request, [e.message])
+        if not permitted:
             return self._refuse(
                 request, change_request, [_('You do not have permission to review this change request.')]
             )

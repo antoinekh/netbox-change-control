@@ -29,8 +29,10 @@ class StatusRefreshTest(ChangeControlTestCase):
         self.assertEqual(self.cr.status, ChangeRequestStatusChoices.NEEDS_REVIEW)
 
     def test_terminal_status_is_never_reopened(self):
+        self._approve()
+        self.cr.refresh_from_db()
         self.cr.status = ChangeRequestStatusChoices.COMPLETED
         self.cr.save(update_fields=['status'])
-        self._approve()
+        ChangeRequestPolicy.objects.filter(change_request=self.cr).delete()
         self.cr.refresh_from_db()
         self.assertEqual(self.cr.status, ChangeRequestStatusChoices.COMPLETED)

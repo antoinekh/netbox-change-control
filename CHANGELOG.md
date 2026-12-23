@@ -10,7 +10,7 @@
 ### Fixed
 
 - **The `return-to-draft` REST action needs only `change_changerequest`**, as documented. It also required `add_changerequest`.
-- **A completed or abandoned change request takes no new or edited review.** The REST API and the review form accepted them.
+- **The reviews of a completed or abandoned change request can no longer be added, edited or deleted.** The REST API and the review form accepted them, also when the request finished while the review was saved.
 - **A stale approval no longer counts again while the branch syncs or waits for its migrations.** The request could return to Approved and announce it.
 - **A review no longer covers a change made after its page was opened.** The review form and the edit form of a review refuse it.
 - **A change request is not ready to merge while its branch is not ready**, for example during a sync or before its migrations. The page, the list and `ready_to_merge` said that it was.

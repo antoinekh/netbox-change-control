@@ -4,7 +4,7 @@ A review is one reviewer's position on the whole change request: **approve**, **
 
 The form is at the end of the **Changes** tab, below the changes it covers. The change request page and its **Reviews** tab link to it with **Review the changes**.
 
-If you see a note instead of the link, it tells you why: the request is closed, you opened it yourself, or your account lacks the review permission.
+If you see a note instead of the link, it tells you why: the request is closed, you opened it yourself, your account lacks the review permission, or you may not view the changes of the branch.
 
 A reviewer holds at most one review per change request. Submitting again replaces the previous decision rather than adding a second one.
 

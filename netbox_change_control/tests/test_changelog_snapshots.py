@@ -12,6 +12,7 @@ from django.contrib.contenttypes.models import ContentType
 from django.test import Client
 from django.urls import reverse
 from django.utils import timezone
+from netbox_branching.models import Branch, ChangeDiff
 
 from netbox_change_control.choices import (
     ChangeRequestStatusChoices,
@@ -33,6 +34,7 @@ class WritesRecordThePreviousStateTest(ChangeControlTestCase):
         grant(self.reviewer, ['add'], Review)
         grant(self.reviewer, ['view', 'change'], ChangeComment)
         grant(self.reviewer, ['view', 'change'], MergeCheck)
+        grant(self.reviewer, ['view'], Branch, ChangeDiff)
 
     def _post(self, name, pk, data=None):
         self.client.post(reverse(f'plugins:netbox_change_control:{name}', args=[pk]), data or {})

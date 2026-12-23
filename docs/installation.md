@@ -66,6 +66,7 @@ netbox-branching 1.3 is the first release that runs on NetBox 4.8, so upgrade Ne
 
 1. **Grant `view_branch` first.** From netbox-branching 1.3, a user can select a branch only if they hold `netbox_branching.view_branch` on it, and its constraints decide which branches they see. Give it to every requester, reviewer and approver before the upgrade, as [Permissions](permissions.md#permissions-from-netbox-branching) lists. The plugin follows the same constraints: a reviewer sees the changes of a branch only if they may view that branch.
 2. **Then migrate every open branch.** The NetBox 4.8 migrations mark the existing branches **Pending migrations** until you run **Migrate** on each one.
+3. **Know that old check summaries keep object names.** Earlier versions named the objects in the summaries of the **No conflicts with main** and **Comment threads resolved** checks. The next check run replaces the summary on an open request. A finished request keeps its summary as part of the record, and the changelog keeps its old entries.
 
 The plugin adds no migration for NetBox 4.8, and none of its data changes.
 

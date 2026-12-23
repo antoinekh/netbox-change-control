@@ -52,7 +52,7 @@ The per-object discussion on the **Changes** tab.
 
 | Permission | Action | Grants |
 |---|---|---|
-| `netbox_change_control.view_changecomment` | `view` | Read the comment threads on a change request. |
+| `netbox_change_control.view_changecomment` | `view` | Read the comment threads on a change request, if you may see its changes. A comment names the object it is about, so it follows the same permissions as the Changes tab: `view_changediff`, and `view_branch` on the branch until it merges or is deleted. |
 | `netbox_change_control.add_changecomment` | `add` | Comment on one changed object, and reply within a thread. |
 | `netbox_change_control.change_changecomment` | `change` | Resolve and reopen a thread. Anybody who might have to clear the `threads-resolved` check needs this. |
 | `netbox_change_control.delete_changecomment` | `delete` | Delete a comment. Also available from the Changes tab. |

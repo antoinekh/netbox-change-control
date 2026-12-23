@@ -6,12 +6,15 @@ catch what only a real replay does: each change is written to main inside a requ
 is the author of the change.
 """
 
+import re
 import uuid
 from datetime import timedelta
+from unittest.mock import patch
 
 from core.choices import ObjectChangeActionChoices
 from django.conf import settings
 from django.test import RequestFactory, TransactionTestCase, override_settings
+from django.urls import reverse
 from django.utils import timezone
 from netbox.context import current_request
 from netbox.context_managers import event_tracking
@@ -27,6 +30,7 @@ from netbox_change_control.lifecycle import refresh_status
 from netbox_change_control.models import ChangeRequest
 from netbox_change_control.policy import last_change_time
 from netbox_change_control.tests.base import approve, grant, grant_merge, make_policy
+from netbox_change_control.views import comments
 
 PROTECT_MAIN = {
     **settings.PLUGINS_CONFIG,
@@ -264,6 +268,30 @@ class EndToEndTest(TransactionTestCase):
 
         # The branch cannot be deleted in a transitional status.
         Branch.objects.filter(pk=self.branch.pk).update(status=BranchStatusChoices.READY)
+
+    def test_an_edit_made_while_the_changes_tab_is_built_is_not_covered(self):
+        self.reviewer.is_superuser = True
+        self.reviewer.save()
+        self.client.force_login(self.reviewer)
+        build = comments.build_change_rows
+
+        def build_then_edit(changes):
+            rows = build(changes)
+            self._edit_in_the_branch()
+            return rows
+
+        tab = reverse('plugins:netbox_change_control:changerequest_changes', args=[self.cr.pk])
+        with patch.object(comments, 'build_change_rows', build_then_edit):
+            page = self.client.get(tab).content.decode()
+        self.assertNotIn('Changed after the approval', page)
+        state = re.search(r'name="branch_state" value="([^"]*)"', page).group(1)
+        self.client.post(
+            reverse('plugins:netbox_change_control:changerequest_review', args=[self.cr.pk]),
+            {'decision': ReviewDecisionChoices.APPROVE, 'comment': '', 'branch_state': state},
+        )
+
+        self.cr.refresh_from_db()
+        self.assertEqual(self.cr.status, ChangeRequestStatusChoices.NEEDS_REVIEW)
 
     def test_a_branch_without_a_schema_does_not_take_the_changes_of_main(self):
         change_in_main = self.site.to_objectchange(ObjectChangeActionChoices.ACTION_UPDATE)

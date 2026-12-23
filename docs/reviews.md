@@ -2,12 +2,9 @@
 
 A review is one reviewer's position on the whole change request: **approve**, **request changes**, or **comment**.
 
-The form appears in two places, so either works:
+The form is at the end of the **Changes** tab, below the changes it covers. The change request page and its **Reviews** tab link to it with **Review the changes**.
 
-- on the change request page, in the Reviews card;
-- on the change request's **Reviews** tab, under Submit a review.
-
-If you see a note instead of the form, it tells you why: the request is closed, you opened it yourself, or your account lacks the review permission.
+If you see a note instead of the link, it tells you why: the request is closed, you opened it yourself, or your account lacks the review permission.
 
 A reviewer holds at most one review per change request. Submitting again replaces the previous decision rather than adding a second one.
 
@@ -17,7 +14,7 @@ A reviewer holds at most one review per change request. Submitting again replace
 
 A review records which branch state it was made against, and it also covers the change window: a new window makes it stale, as a new change in the branch does. Submitting the form always refreshes that snapshot, because pressing submit restates your position.
 
-A review covers the branch as it was when you opened the page with the form. If the branch or the change window changed since, the review is refused: check the changes of the request, and submit your review again. The form keeps the decision and the comment that you entered. The REST API shows no page, so a review sent there covers the branch as it is at that moment.
+A review covers the branch and the change window as the Changes tab showed them. If one of them changed since you opened the tab, the review is refused, and the tab opens again with the current changes: check them, and submit your review again. The form keeps the decision and the comment that you entered. The REST API shows no page, so a review sent there covers the branch as it is at that moment.
 
 Editing a review any other way, such as correcting a typo through the object edit form or a bulk edit, deliberately does **not** refresh it. Otherwise an incidental edit would silently revalidate a stale approval against branch content the reviewer never saw. Changing the decision does refresh it, since that is a genuine restatement.
 
@@ -45,7 +42,9 @@ The edit form exposes only the decision, the comment and tags. The reviewer and 
 
 The REST API enforces the same thing from the other direction: `reviewer` is read-only and always the caller, so a token cannot post an approval attributed to somebody else. Naming another user is not an error; the review is simply recorded as yours.
 
-Changing the decision through this form counts as a restatement, so it refreshes the branch snapshot, and is refused on an old page, the same way submitting the review form does. Editing only the comment does not.
+This form shows no changes, so a new decision covers only what the review already covered. If the branch or the change window changed since the review, a new decision is refused: submit the review again on the Changes tab. A corrected comment is always accepted while the request is open.
+
+The reviews of a completed or abandoned request are part of its record: they cannot be edited or deleted, by anybody.
 
 ## Markdown in comments
 
@@ -53,6 +52,6 @@ Every free-text field people write into supports Markdown, rendered with NetBox'
 
 | Field | Where |
 |---|---|
-| Review comment | The review form on the change request and its Reviews tab |
+| Review comment | The review form on the Changes tab |
 | Change comment and replies | The Changes tab |
 | Description and comments | The change request and policy forms |

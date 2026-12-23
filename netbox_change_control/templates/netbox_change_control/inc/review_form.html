@@ -1,13 +1,17 @@
 {% load i18n %}
 {% comment %}
-Review submission form. Shared by the change request detail page and its Reviews tab so a
-reviewer finds it in either place.
+Review submission form, on the Changes tab only: a review covers the changes on the page it is
+submitted from. The other pages link here with inc/review_link.html.
 {% endcomment %}
-{% if can_review %}
-<div class="card-footer">
+<div class="card-body">
   <form action="{% url 'plugins:netbox_change_control:changerequest_review' pk=object.pk %}" method="post">
     {% csrf_token %}
     <input type="hidden" name="branch_state" value="{{ branch_state|date:'c' }}" autocomplete="off">
+    {% if object.has_window %}
+    <div class="mb-2">
+      {% trans "Change window" %}: {{ object.scheduled_start|placeholder }} &rarr; {{ object.scheduled_end|placeholder }}
+    </div>
+    {% endif %}
     <div class="mb-2">
       {% comment %}
       Preselect the standing decision, or the one just refused. Without it a reviewer editing their own review saw
@@ -33,8 +37,3 @@ reviewer finds it in either place.
     </button>
   </form>
 </div>
-{% else %}
-<div class="card-footer small text-muted">
-  <i class="mdi mdi-information-outline"></i> {{ review_blocked_reason }}
-</div>
-{% endif %}

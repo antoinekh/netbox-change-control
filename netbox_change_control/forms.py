@@ -19,7 +19,6 @@ from netbox_change_control.choices import (
     ReviewDecisionChoices,
 )
 from netbox_change_control.models import ChangeComment, ChangeRequest, MergeCheck, Policy, PolicyRule, Review
-from netbox_change_control.policy import review_snapshot_time
 
 # NetBox renders this next to any Markdown-capable field.
 MARKDOWN_HELP = _('<i class="mdi mdi-information-outline" aria-hidden="true"></i> Markdown syntax is supported')
@@ -202,14 +201,14 @@ class ChangeRequestForm(NetBoxModelForm):
 
 class BranchStateField(forms.DateTimeField):
     """
-    The branch state a review page showed, sent back with the review.
+    The branch state the Changes tab showed, sent back with the review.
     """
 
     # Off, or a browser which restores the old value on a reload has the review refused again.
     widget = forms.HiddenInput(attrs={'autocomplete': 'off'})
     default_error_messages: ClassVar = {
-        'required': _('Open the change request again, then submit your review.'),
-        'invalid': _('Open the change request again, then submit your review.'),
+        'required': _('Open the Changes tab again, then submit your review there.'),
+        'invalid': _('Open the Changes tab again, then submit your review there.'),
     }
 
 
@@ -248,7 +247,6 @@ class ReviewEditForm(NetBoxModelForm):
         label=_('Comment'),
         help_text=MARKDOWN_HELP,
     )
-    branch_state = BranchStateField()
 
     fieldsets = (FieldSet('decision', 'comment', name=_('Review')),)
 
@@ -256,16 +254,12 @@ class ReviewEditForm(NetBoxModelForm):
         model = Review
         fields = ('decision', 'comment', 'tags')
 
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        if self.instance.pk and (state := review_snapshot_time(self.instance.change_request.branch)):
-            self.initial['branch_state'] = state.isoformat()
-
     def clean(self):
         super().clean()
         # Only a new decision restates the position; a corrected comment leaves the review as it was.
+        # This page shows no changes, so the decision covers what the review already covered.
         if 'decision' in self.changed_data:
-            self.instance.seen_change_time = self.cleaned_data.get('branch_state')
+            self.instance.seen_change_time = self.instance.branch_change_time
         return self.cleaned_data
 
 

@@ -231,10 +231,10 @@ class BranchClockTestCase(AutomaticBehaviorTestCase):
         self.patcher.start()
         self.addCleanup(self.patcher.stop)
 
-    def _record_branch_change(self):
+    def _record_branch_change(self, at=None):
         """
         Write an ObjectChange as if an object had been edited inside the branch, and move the
-        branch clock forward so existing reviews fall behind.
+        branch clock to `at`, or else forward so existing reviews fall behind.
         """
         import uuid
 
@@ -243,7 +243,7 @@ class BranchClockTestCase(AutomaticBehaviorTestCase):
         from django.contrib.contenttypes.models import ContentType
         from netbox_branching.contextvars import active_branch
 
-        self.clock['now'] = timezone.now() + timedelta(minutes=5)
+        self.clock['now'] = at or timezone.now() + timedelta(minutes=5)
 
         token = active_branch.set(self.branch)
         try:
@@ -367,6 +367,15 @@ class EmptyBranchApprovalTest(BranchClockTestCase):
         self.assertTrue(review.is_stale)
         self.cr.refresh_from_db()
         self.assertEqual(self.cr.status, ChangeRequestStatusChoices.NEEDS_REVIEW)
+
+    def test_an_edit_still_uncommitted_during_the_approval_makes_it_stale(self):
+        started = timezone.now()
+        review = self._approve()
+
+        self._record_branch_change(at=started)
+
+        review.refresh_from_db()
+        self.assertTrue(review.is_stale)
 
     def test_the_gate_refuses_the_merge(self):
         from netbox_change_control.validators import require_approved_change_request

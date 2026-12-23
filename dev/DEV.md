@@ -61,7 +61,7 @@ Without those grants a NetBox user logs in to an empty application, which looks 
 The `admin` account stays a superuser and sees everything.
 
 > [!IMPORTANT]
-> Superusers hold every permission, so an admin account is never blocked by `protect_main` and never sees the review form on a request it opened. Use a seeded reviewer to exercise those paths. A private browsing window lets you stay signed in as both at once.
+> Superusers hold every permission, so an admin account is never blocked by `protect_main` and never sees the link to the review form on a request it opened. Use a seeded reviewer to exercise those paths. A private browsing window lets you stay signed in as both at once.
 
 ## What the seed creates
 
@@ -94,9 +94,9 @@ It also provisions a branch, edits a device inside it, and opens a change reques
 
 1. Sign in as `admin`. Open **Change Control > Change Requests** and select the request. The Approval status panel lists every rule at 0 of its minimum, and names who may approve each one.
 
-   `admin` opened the seeded requests, so it sees no review form: a user cannot review their own request. The panel says so rather than showing nothing.
+   `admin` opened the seeded requests, so it sees no link to the review form: a user cannot review their own request. The panel says so rather than showing nothing.
 
-2. Sign in as **`erin`**, an engineer. Open the same request, choose **Approve**, submit.
+2. Sign in as **`erin`**, an engineer. Open the same request, choose **Review the changes**, then **Approve** at the end of the Changes tab, submit.
 
    One rule passes. Baseline review is satisfied, the two-engineer rule stands at 1 of 2, and the lead rule is untouched. This is the behaviour that matters: an approval counts only toward the rules its author is eligible for, so one engineer cannot carry a change that asks for two.
 

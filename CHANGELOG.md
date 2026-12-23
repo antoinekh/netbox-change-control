@@ -4,6 +4,7 @@
 
 ### Changed
 
+- **The review form moves to the Changes tab**, below the changes that it covers. The change request page and its Reviews tab link to it. On these pages, a review could cover a change made after the reviewer read the Changes tab.
 - Internal: CI lints with ruff 0.17.6 through `make lint`, which also checks `dev/ci/`.
 - Internal: ruff checks more rules: Django, timezone-aware datetimes, logging and comprehensions.
 
@@ -12,7 +13,8 @@
 - **The `return-to-draft` REST action needs only `change_changerequest`**, as documented. It also required `add_changerequest`.
 - **The reviews of a completed or abandoned change request can no longer be added, edited or deleted.** The REST API and the review form accepted them, also when the request finished while the review was saved.
 - **A stale approval no longer counts again while the branch syncs or waits for its migrations.** The request could return to Approved and announce it.
-- **A review no longer covers a change made after its page was opened.** The review form and the edit form of a review refuse it.
+- **A review no longer covers a change that the reviewer did not see.** It is refused if the branch or the change window changed after the Changes tab was opened. On the edit form of a review, a new decision is refused if they changed since the review.
+- **The approval of an empty branch no longer covers its first edit**, when that edit was not committed yet.
 - **A change request is not ready to merge while its branch is not ready**, for example during a sync or before its migrations. The page, the list and `ready_to_merge` said that it was.
 - **An automatic merge waits for a branch that is not ready.** It started, failed, and then stayed stopped.
 - **The approval of a deactivated user no longer counts** on an open change request, which returns to Needs review.

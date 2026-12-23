@@ -82,7 +82,7 @@ Deleting a change request destroys the record of who approved what. Keep it with
 | `netbox_change_control.change_review` | no | yes | yes |
 | `netbox_change_control.delete_review` | no | no | yes |
 
-`add_review` is the one that separates a reviewer from a contributor. A user without it sees the reason in place of the review form rather than a form that fails on submit.
+`add_review` is the one that separates a reviewer from a contributor. A user without it sees the reason in place of the link to the review form rather than a form that fails on submit.
 
 `change_review` only ever lets a person edit their **own** review, whoever holds it.
 

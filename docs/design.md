@@ -117,7 +117,9 @@ It deliberately does not use `transaction.on_commit`. Deferring past the commit 
 
 A review stores `branch_change_time`, the timestamp of the newest change in its branch when the review was submitted. A review is stale when the branch's newest change is later than that snapshot. The newest change is read from the branch's own change log whatever the branch is doing, so a stale approval stays stale during a sync or while the branch waits for its migrations.
 
-The review page sends back the branch state it showed. The review is refused if a newer change exists, and otherwise records the earlier of that state and the newest change, so a change saved at the same moment, or a state posted from the future, is never covered.
+The review form is on the Changes tab only, because a form on another page would cover a change made after the reviewer left the Changes tab. The tab reads the branch state before the changes, and sends it back with the review. The review is refused if a newer change exists, and otherwise records the earlier of that state and the newest change, so a change saved at the same moment, or a state posted from the future, is never covered. The edit form of a review shows no changes, so a new decision there is compared with the state that the review already covers.
+
+A review of an empty branch records the creation time of the branch, not the current time: an edit which is not committed yet already has its time, and the approval would cover it.
 
 This is preferable to a `stale` boolean maintained by signals, because a flag can drift while a derived value cannot. It also means approval invalidation needs no separate mechanism: stale approvals are simply excluded from the evaluation, the rules stop being satisfied, and `refresh_status` returns the request to Needs review.
 

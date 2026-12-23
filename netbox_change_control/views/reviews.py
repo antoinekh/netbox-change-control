@@ -4,7 +4,7 @@ from utilities.views import register_model_view
 
 from netbox_change_control import forms
 from netbox_change_control.choices import ReviewDecisionChoices
-from netbox_change_control.models import Review
+from netbox_change_control.models import ChangeRequest, Review
 from netbox_change_control.permissions import ADD_REVIEW_PERMISSION, own_statements
 from netbox_change_control.policy import review_snapshot_time
 
@@ -15,6 +15,7 @@ __all__ = (
     'keep_refused_review',
     'review_eligibility',
     'review_form_context',
+    'review_link_context',
 )
 
 
@@ -53,8 +54,8 @@ def review_eligibility(request, change_request):
     """
     Return (can_review, reason).
 
-    The reason is rendered in place of the review form, so a hidden form never leaves the
-    user guessing why they cannot act.
+    The reason is rendered in place of the link to the review form, so a hidden form never
+    leaves the user guessing why they cannot act.
     """
     if refusal := change_request.review_refusal:
         return False, refusal
@@ -74,7 +75,7 @@ def _refused_review_key(change_request):
 
 def keep_refused_review(request, change_request):
     """
-    Keep what the reviewer typed for the next page with the review form, which a redirect loses.
+    Keep what the reviewer typed for the next Changes tab, which a redirect loses.
     """
     request.session[_refused_review_key(change_request)] = {
         'decision': request.POST.get('decision', ''),
@@ -82,17 +83,34 @@ def keep_refused_review(request, change_request):
     }
 
 
-def review_form_context(request, change_request):
+def review_link_context(request, change_request):
     """
-    What the review form needs, on every page that renders it.
+    What a page needs to link to the review form, or to say why the user has none.
     """
     can_review, reason = review_eligibility(request, change_request)
+    return {'can_review': can_review, 'review_blocked_reason': reason}
+
+
+def review_form_context(request, change_request):
+    """
+    What the review form on the Changes tab needs.
+
+    Call it before the page reads the changes: whatever moves in between is then shown but not
+    covered, so the review is refused rather than given on something unseen.
+    """
+    refused = request.session.pop(_refused_review_key(change_request), None)
+    context = review_link_context(request, change_request)
+    if not context['can_review']:
+        return context
+
+    branch_state = review_snapshot_time(change_request.branch)
+    # The request was read before the state, so its window may be older than the one the state covers.
+    change_request.refresh_from_db(fields=ChangeRequest.WINDOW_FIELDS)
     own_review = change_request.reviews.filter(reviewer=request.user).first()
     return {
-        'shown_review': request.session.pop(_refused_review_key(change_request), None) or own_review,
-        'can_review': can_review,
-        'review_blocked_reason': reason,
+        **context,
+        'branch_state': branch_state,
         'own_review': own_review,
+        'shown_review': refused or own_review,
         'decision_choices': ReviewDecisionChoices.CHOICES,
-        'branch_state': review_snapshot_time(change_request.branch) if can_review else None,
     }

@@ -2,12 +2,13 @@ from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db.models import Count
 from django.shortcuts import redirect
+from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
 from django.views.generic import View
 from netbox.object_actions import AddObject, BulkDelete, BulkEdit, BulkExport
 from netbox.views import generic
-from utilities.views import ViewTab, register_model_view
 from utilities.exceptions import AbortRequest
+from utilities.views import ViewTab, register_model_view
 
 from netbox_change_control import filtersets, forms, tables
 from netbox_change_control.checks import checks_for_display
@@ -22,7 +23,7 @@ from netbox_change_control.permissions import (
     save_if_permitted,
 )
 
-from .reviews import keep_refused_review, review_form_context
+from .reviews import keep_refused_review, review_link_context
 
 __all__ = (
     'AbandonChangeRequestView',
@@ -82,7 +83,7 @@ class ChangeRequestView(generic.ObjectView):
             'auto_merge_blocked': instance.auto_merge_blocked,
             'auto_merge_stopped': instance.auto_merge_stopped,
             'checks_blocking': [c for c in checks if c.blocks_merge],
-            **review_form_context(request, instance),
+            **review_link_context(request, instance),
             'can_merge': instance.is_ready_to_merge,
             'merge_blocked_reason': instance.merge_blocked_reason,
             'can_merge_perm': not instance.branch_deleted and request.user.has_perm(MERGE_PERMISSION, instance.branch),
@@ -141,7 +142,7 @@ class ChangeRequestReviewsView(generic.ObjectChildrenView):
         return parent.reviews.select_related('reviewer')
 
     def get_extra_context(self, request, instance):
-        return {**super().get_extra_context(request, instance), **review_form_context(request, instance)}
+        return {**super().get_extra_context(request, instance), **review_link_context(request, instance)}
 
 
 class SubmitReviewView(View):
@@ -198,7 +199,7 @@ class SubmitReviewView(View):
         for error in errors:
             messages.error(request, error)
         keep_refused_review(request, change_request)
-        return redirect(change_request.get_absolute_url())
+        return redirect(reverse('plugins:netbox_change_control:changerequest_changes', args=[change_request.pk]))
 
 
 class AbandonChangeRequestView(View):

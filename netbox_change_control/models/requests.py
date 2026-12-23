@@ -772,8 +772,8 @@ class Review(NetBoxModel):
         help_text=_('Timestamp of the most recent branch change when this review was submitted.'),
     )
 
-    # The branch state the reviewer's page showed, set by a form whose review restates a position;
-    # None for a caller which showed no page, such as the REST API.
+    # The branch state the reviewer read the changes at, set by a form whose review restates a
+    # position; None for a caller which showed no page, such as the REST API.
     seen_change_time = None
 
     class Meta:
@@ -877,7 +877,7 @@ class Review(NetBoxModel):
             if latest_change is not None and latest_change > self.seen_change_time:
                 raise ValidationError(
                     _(
-                        'The branch or the change window changed after you opened this page, so your review was not '
-                        'recorded. Open the change request again, check its changes, then submit your review.'
+                        'The branch or the change window changed after the state that you reviewed, so your review '
+                        'was not recorded. Check the changes on the Changes tab, then submit your review there.'
                     )
                 )

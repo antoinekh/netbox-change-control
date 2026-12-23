@@ -1,0 +1,15 @@
+{% load i18n %}
+{% comment %}
+The way to the review form, or the reason the user has none.
+{% endcomment %}
+{% if can_review %}
+<div class="card-footer">
+  <a href="{% url 'plugins:netbox_change_control:changerequest_changes' pk=object.pk %}" class="btn btn-success">
+    {% trans "Review the changes" %}
+  </a>
+</div>
+{% else %}
+<div class="card-footer small text-muted">
+  <i class="mdi mdi-information-outline"></i> {{ review_blocked_reason }}
+</div>
+{% endif %}

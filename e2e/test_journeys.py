@@ -30,6 +30,7 @@ def submit(page):
 
 def review(page, url, decision, comment=''):
     page.goto(url)
+    page.get_by_role('link', name='Review the changes').click()
     page.select_option('select[name=decision]', decision)
     page.fill('textarea[name=comment]', comment)
     page.get_by_role('button', name=re.compile('Submit review|Replace my review')).click()
@@ -172,8 +173,9 @@ def test_a_rejection_an_approval_and_a_review_gone_stale(api, people, branch, lo
     review(reviewer, url, 'reject', 'Rename the **group** first.')
     assert status_of(requester, url) == 'Rejected'
     reviewer.goto(url)
-    expect(reviewer.locator('select[name=decision]')).to_have_value('reject')
     expect(reviewer.locator('strong', has_text='group').first).to_be_visible()
+    reviewer.goto(f'{url}changes/')
+    expect(reviewer.locator('select[name=decision]')).to_have_value('reject')
 
     approve(reviewer, url)
     assert status_of(requester, url) == 'Approved'
@@ -183,16 +185,20 @@ def test_a_rejection_an_approval_and_a_review_gone_stale(api, people, branch, lo
     expect(requester.get_by_text('Stale', exact=True).first).to_be_visible()
 
 
-def test_a_review_of_an_older_page_is_refused(api, people, branch, login):
+def test_a_review_of_an_older_state_is_refused(api, people, branch, login):
     requester, reviewer = login(people.requester), login(people.reviewer)
     url = open_request(requester, api, branch)
     submit(requester)
 
-    reviewer.goto(url)
+    added = f'{branch["name"]}-more'
+    reviewer.goto(f'{url}changes/')
+    expect(reviewer.get_by_text(added).first).to_have_count(0)
     edit_branch(api, branch)
     reviewer.locator('textarea[name=comment]').fill('Typed before the refusal')
     reviewer.get_by_role('button', name='Submit review').click()
-    expect(reviewer.get_by_text('changed after you opened this page')).to_be_visible()
+    expect(reviewer.get_by_text('changed after the state that you reviewed')).to_be_visible()
+    # The refusal opens the changes again, with the new one.
+    expect(reviewer.get_by_text(added).first).to_be_visible()
     expect(reviewer.locator('textarea[name=comment]')).to_have_value('Typed before the refusal')
     assert status_of(requester, url) == 'Needs review'
 
@@ -224,6 +230,8 @@ def test_a_viewer_can_read_but_not_act(api, people, branch, login):
     for action in ('Return to draft', 'Abandon', 'Submit review'):
         expect(viewer.get_by_role('button', name=action)).to_have_count(0)
     expect(viewer.get_by_text('You do not have permission to review change requests.')).to_be_visible()
+    viewer.goto(f'{url}changes/')
+    expect(viewer.get_by_role('button', name='Submit review')).to_have_count(0)
 
 
 def test_only_moving_the_window_needs_a_new_approval(api, people, branch, login):

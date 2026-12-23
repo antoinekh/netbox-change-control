@@ -19,6 +19,8 @@ from netbox_change_control.permissions import (
     save_if_permitted,
 )
 
+from .reviews import review_form_context
+
 __all__ = (
     'AddChangeCommentView',
     'ChangeCommentDeleteView',
@@ -40,6 +42,8 @@ class ChangeRequestChangesView(generic.ObjectView):
 
     A Review states a position on the whole request. A comment here raises a concern about
     one specific object, which is what a reviewer needs to give actionable feedback.
+
+    The review form is on this page only, so a review always covers the changes it was read from.
     """
 
     queryset = ChangeRequest.objects.all()
@@ -54,6 +58,7 @@ class ChangeRequestChangesView(generic.ObjectView):
     )
 
     def get_extra_context(self, request, instance):
+        review_form = review_form_context(request, instance)
         source = instance.changes_source
         changes = instance.changes()
         attribute_rows = build_change_rows(changes)
@@ -90,6 +95,7 @@ class ChangeRequestChangesView(generic.ObjectView):
             )
 
         return {
+            **review_form,
             'rows': rows,
             'orphaned_threads': orphaned,
             'changes_source': source,

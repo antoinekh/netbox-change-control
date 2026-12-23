@@ -189,18 +189,17 @@ def review_is_stale(review, latest_change):
 
 def review_snapshot_time(branch):
     """
-    The branch state a review is given against: its newest change, or now if it has none yet.
+    The branch state a review is given against: its newest change, or its creation if it has none.
 
     An empty branch has no change to record, and a review recording nothing could never go
-    stale, so approving an empty branch would cover whatever was added to it afterwards. Now
-    is later than nothing in the branch and earlier than anything added to it. A deleted
-    branch returns None: nothing can be added to it, so its reviews stay current.
+    stale, so approving an empty branch would cover whatever was added to it afterwards. The
+    creation is earlier than every change in the branch. Now is not: an edit still uncommitted
+    carries an earlier time, so the approval would cover it. A deleted branch returns None:
+    nothing can be added to it, so its reviews stay current.
     """
     if branch is None:
         return None
-    from django.utils import timezone
-
-    return last_change_time(branch) or timezone.now()
+    return last_change_time(branch) or branch.created
 
 
 def get_touched_object_types(branch):

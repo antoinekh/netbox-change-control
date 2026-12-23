@@ -154,6 +154,13 @@
       </div>
     </div>
     {% endif %}
+
+    {% if can_review %}
+    <div class="card mb-3" id="review">
+      <h2 class="card-header">{% trans "Submit a review" %}</h2>
+      {% include 'netbox_change_control/inc/review_form.html' %}
+    </div>
+    {% endif %}
   </div>
 </div>
 {% endblock %}

@@ -4,7 +4,7 @@ Everything needed to run, seed, test and photograph `netbox-change-control` loca
 
 ## The local stack
 
-The stack lives in [`stack/`](stack): PostgreSQL, Redis, NetBox 4.7.6 with netbox-branching, and its worker. It mounts this working copy and puts it on `PYTHONPATH`, with `dev/` for `netbox_change_control_dev`, the development plugin that holds the seed commands. That plugin is not part of the published package, which packages only `netbox_change_control`. [`stack/plugins.py`](stack/plugins.py) is the NetBox configuration every developer shares.
+The stack lives in [`stack/`](stack): PostgreSQL, Redis, NetBox 4.8.0-beta1 with netbox-branching 1.3, and its worker. It mounts this working copy and puts it on `PYTHONPATH`, with `dev/` for `netbox_change_control_dev`, the development plugin that holds the seed commands. That plugin is not part of the published package, which packages only `netbox_change_control`. [`stack/plugins.py`](stack/plugins.py) is the NetBox configuration every developer shares.
 
 Docker and GNU make are enough. From the repository root:
 

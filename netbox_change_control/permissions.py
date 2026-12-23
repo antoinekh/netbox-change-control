@@ -23,9 +23,11 @@ __all__ = (
     'MERGE_PERMISSION',
     'OVERRIDE_WINDOW_PERMISSION',
     'REOPEN_PERMISSION',
+    'VIEW_CHANGEDIFF_PERMISSION',
     'acting_user_has_perm',
     'current_user_has_perm',
     'may_rewrite',
+    'may_view_diffs',
     'own_statements',
     'restricted_or_404',
     'running_job',
@@ -58,6 +60,8 @@ CHANGE_CHECK_PERMISSION = 'netbox_change_control.change_mergecheck'
 
 # netbox-branching's own action. An automatic merge runs as the requester, so it needs this too.
 MERGE_PERMISSION = 'netbox_branching.merge_branch'
+VIEW_BRANCH_PERMISSION = 'netbox_branching.view_branch'
+VIEW_CHANGEDIFF_PERMISSION = 'netbox_branching.view_changediff'
 
 
 # The background job running in this context, set and cleared by NetBox's job signals.
@@ -103,6 +107,16 @@ def restricted_or_404(queryset, user, action, **lookup):
     otherwise, which is how NetBox answers an object-level miss.
     """
     return get_object_or_404(queryset.restrict(user, action), **lookup)
+
+
+def may_view_diffs(user, branch):
+    """
+    Whether `user` may see the diffs of `branch`: the diff permission, and view on that branch.
+
+    netbox-branching 1.3 hides a branch outside the user's view constraints, with its diffs, so
+    the plugin must not show them either.
+    """
+    return user.has_perm(VIEW_CHANGEDIFF_PERMISSION) and user.has_perm(VIEW_BRANCH_PERMISSION, branch)
 
 
 def may_rewrite(user, author_id):

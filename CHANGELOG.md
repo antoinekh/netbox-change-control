@@ -2,14 +2,25 @@
 
 ## Unreleased
 
+### Upgrading
+
+- **NetBox 4.8 is supported, with netbox-branching 1.3.** NetBox 4.7.6 and later stay supported, with netbox-branching 1.2.2 or 1.3.
+- **netbox-branching 1.3 shows a branch only to users who hold `view_branch` on it.** Grant it to every requester and reviewer before you upgrade, as [Installation](https://antoinekh.github.io/netbox-change-control/installation/#upgrading-to-netbox-48) explains.
+
 ### Changed
 
 - **The review form moves to the Changes tab**, below the changes that it covers. The change request page and its Reviews tab link to it. On these pages, a review could cover a change made after the reviewer read the Changes tab.
+- Internal: CI runs the unit tests on NetBox 4.7.6 with netbox-branching 1.2 and 1.3, and on NetBox 4.8.0-beta1 with 1.3; the browser tests run on both NetBox versions. The development stack runs NetBox 4.8.0-beta1, in a compose project of its own.
 - Internal: CI lints with ruff 0.17.6 through `make lint`, which also checks `dev/ci/`.
 - Internal: ruff checks more rules: Django, timezone-aware datetimes, logging and comprehensions.
+- Internal: the automatic merge job inherits the job defaults of NetBox, as NetBox 4.8 requires.
+- The summaries of the **No conflicts with main** and **Comment threads resolved** checks give a number of objects or threads, without object names.
 
 ### Fixed
 
+- **NetBox no longer logs a "No pre-change snapshot" warning each time the plugin changes a change request, review, thread or check.**
+- **The changes of a branch show only to a user who holds `view_changediff` and may view that branch**, as in netbox-branching 1.3: on the Changes tab, in the conflict list and in the comments, also through the REST API and the search. A reviewer who may not view them is told so in place of the link to the review form. The Changes tab opened by its address needed only view on the change request.
+- **A comment can no longer be moved** to another change request, change or thread through the REST API. A move could reach a completed or abandoned change request, which takes no new comment.
 - **The `return-to-draft` REST action needs only `change_changerequest`**, as documented. It also required `add_changerequest`.
 - **The reviews of a completed or abandoned change request can no longer be added, edited or deleted.** The REST API and the review form accepted them, also when the request finished while the review was saved.
 - **A stale approval no longer counts again while the branch syncs or waits for its migrations.** The request could return to Approved and announce it.

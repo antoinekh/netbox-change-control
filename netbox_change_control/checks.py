@@ -182,6 +182,7 @@ def sync_checks(change_request, expected=None):
     for name, (label, required) in expected.items():
         if check := existing.get(name):
             if check.label != label or check.required != required:
+                check.snapshot()
                 check.label = label
                 check.required = required
                 check.save(update_fields=['label', 'required'])
@@ -276,6 +277,7 @@ def run_checks(change_request):
                 # transitions that matter.
                 continue
 
+            row.snapshot()
             row.status = result.status
             row.summary = summary
             row.details_url = result.details_url
@@ -324,9 +326,9 @@ def check_no_conflicts(change_request):
     if change_request.branch_deleted:
         return CheckResult.skipped('The branch no longer exists.')
 
+    # No object names: the summary is shown to every user, and a branch can be hidden from some.
     if conflicts := change_request.conflicts:
-        sample = ', '.join(d.object_repr for d in conflicts[:3])
-        return CheckResult.failed(f'{len(conflicts)} object(s) conflict with main: {sample}')
+        return CheckResult.failed(f'{len(conflicts)} object(s) conflict with main.')
 
     return CheckResult.passed('No conflicts with main.')
 
@@ -349,10 +351,8 @@ def check_threads_resolved(change_request):
     if not count:
         return CheckResult.passed('No unresolved comment threads.')
 
-    # change_label rather than change_diff.object_repr: the diff is gone once the branch is
-    # deleted, and reaching through the null relation would record this check as errored.
-    objects = ', '.join(sorted({c.change_label or '(unknown object)' for c in open_threads[:3]}))
-    return CheckResult.failed(f'{count} unresolved comment thread(s) on: {objects}')
+    # No object names: the summary is shown to every user, and a branch can be hidden from some.
+    return CheckResult.failed(f'{count} unresolved comment thread(s).')
 
 
 def check_branch_not_stale(change_request):

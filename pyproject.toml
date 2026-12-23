@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "netbox-change-control"
-version = "0.9.0"
+version = "0.10.0"
 description = "Policy-driven change control and mandatory review for NetBox branches"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -14,10 +14,10 @@ license = "MIT"
 authors = [{ name = "Antoine Keranflech", email = "antoine.keranflech@gmail.com" }]
 keywords = ["netbox", "netbox-plugin", "change-management", "change-control", "branching", "approval-workflow", "network-automation"]
 # netbox-branching 1.2 is the floor because NetBox 4.7 is: 1.1.x still uses django-mptt,
-# whose columns 4.7 drops, and 1.2 declares NetBox 4.7 as its own floor. The two lines do not
-# overlap, so this release supports 4.7 only; the 0.4.x line stays on NetBox 4.6 with 1.1.x.
-# 1.2.2 advances the conflict baseline on sync, which the conflict check relies on.
-dependencies = ["netboxlabs-netbox-branching>=1.2.2,<1.3"]
+# whose columns 4.7 drops, and 1.2 declares NetBox 4.7 as its own floor. The 0.4.x line stays
+# on NetBox 4.6 with 1.1.x. 1.2.2 advances the conflict baseline on sync, which the conflict
+# check relies on, and 1.3 is the first release that runs on NetBox 4.8.
+dependencies = ["netboxlabs-netbox-branching>=1.2.2,<1.4"]
 classifiers = [
   # Below 1.0: the models, the settings and the REST API can still change.
   "Development Status :: 4 - Beta",

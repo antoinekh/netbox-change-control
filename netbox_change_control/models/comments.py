@@ -3,8 +3,32 @@ from django.db import models
 from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
 from netbox.models import NetBoxModel
+from utilities.querysets import RestrictedQuerySet
+
+from netbox_change_control.choices import ChangeRequestStatusChoices
+from netbox_change_control.permissions import VIEW_CHANGEDIFF_PERMISSION
 
 __all__ = ('ChangeComment',)
+
+
+class ChangeCommentQuerySet(RestrictedQuerySet):
+    def restrict(self, user, action='view'):
+        """
+        Only the comments on changes that `user` may see, as on the Changes tab.
+
+        A comment names its object, and every page, the REST API and the search read through here.
+        """
+        from netbox_branching.models import Branch
+
+        queryset = super().restrict(user, action)
+        if user is None or not user.has_perm(VIEW_CHANGEDIFF_PERMISSION):
+            return queryset.none()
+        # The record of a merge outlives the branch, so it does not follow who may view the branch.
+        return queryset.filter(
+            models.Q(change_request__status=ChangeRequestStatusChoices.COMPLETED)
+            | models.Q(change_request__branch__isnull=True)
+            | models.Q(change_request__branch__in=Branch.objects.restrict(user))
+        )
 
 
 class ChangeComment(NetBoxModel):
@@ -77,6 +101,8 @@ class ChangeComment(NetBoxModel):
             'resolved; the flag is ignored on a reply.'
         ),
     )
+
+    objects = ChangeCommentQuerySet.as_manager()
 
     class Meta:
         ordering = ('change_label', 'created', 'pk')

@@ -21,19 +21,29 @@ permissions:
 
 jobs:
   test:
-    name: NetBox ${{ matrix.netbox }} on Python ${{ matrix.python }}
+    name: NetBox ${{ matrix.netbox }}, netbox-branching ${{ matrix.branching }}, Python ${{ matrix.python }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
 
     strategy:
       fail-fast: false
       matrix:
-        # This branch is the NetBox 4.7 line and is tested against nothing else. 4.7 drops
-        # the django-mptt columns, so netbox-branching 1.1.x cannot run on it and 1.2 cannot
-        # run on 4.6; there is no version of NetBox both lines share. The 0.4.x branch keeps
-        # the 4.6 job. 4.7.6 is both the declared minimum and the latest release.
-        netbox: ['v4.7.6']
+        # 4.7 drops the django-mptt columns, so netbox-branching 1.1.x cannot run on it and 1.2
+        # cannot run on 4.6; the 0.4.x branch keeps the 4.6 job. 4.7.6 is the declared minimum.
+        # netbox-branching 1.3 is the first release that runs on NetBox 4.8, and it also runs on 4.7.
+        netbox: ['v4.7.6', 'v4.8.0-beta1']
+        branching: ['1.2', '1.3']
         python: ['3.12', '3.13', '3.14']
+        exclude:
+          - netbox: 'v4.8.0-beta1'
+            branching: '1.2'
+        include:
+          # 1.2.2 advances the conflict baseline on sync, which the conflict check relies on.
+          - branching: '1.2'
+            branching_requirement: '>=1.2.2,<1.3'
+          # Naming the beta lets pip install a pre-release; the final 1.3 releases match too.
+          - branching: '1.3'
+            branching_requirement: '>=1.3.0b1,<1.4'
 
     services:
       redis:
@@ -91,8 +101,7 @@ jobs:
 
       - name: Install netbox-branching and the plugin
         run: |
-          # 1.2.2 advances the conflict baseline on sync, which the conflict check relies on.
-          pip install 'netboxlabs-netbox-branching>=1.2.2,<1.3'
+          pip install 'netboxlabs-netbox-branching${{ matrix.branching_requirement }}'
           # Editable, so the tests run from the checkout. Several of them read the pages in
           # docs/ and compare them against the code, and a plain install copies the package
           # into site-packages without the documentation beside it, where those tests can

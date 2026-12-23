@@ -118,7 +118,12 @@
       </div>
     </div>
     {% empty %}
-    {% if branch_deleted %}
+    {% if changes_hidden %}
+    <div class="alert alert-warning">
+      <i class="mdi mdi-lock-outline"></i>
+      {% trans "You do not have permission to view the changes in this branch." %}
+    </div>
+    {% elif branch_deleted %}
     <div class="alert alert-warning">
       <i class="mdi mdi-archive-outline"></i>
       {% trans "The branch has been deleted, so the diff is no longer available. The discussion below is kept as part of the record." %}

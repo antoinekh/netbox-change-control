@@ -11,12 +11,13 @@ The review side of this is pinned in test_api.py. This file pins the comment sid
 
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
+from netbox_branching.models import Branch, ChangeDiff
 from rest_framework import status
 from users.models import ObjectPermission, User
 from utilities.testing import APITestCase
 
 from netbox_change_control.models import ChangeComment, ChangeRequest
-from netbox_change_control.tests.base import make_branch, make_diff
+from netbox_change_control.tests.base import grant, make_branch, make_diff
 
 
 class ChangeCommentAttributionTest(APITestCase):
@@ -31,6 +32,7 @@ class ChangeCommentAttributionTest(APITestCase):
         permission = ObjectPermission.objects.create(name='comment', actions=['view', 'add', 'change'])
         permission.object_types.add(ContentType.objects.get_for_model(ChangeComment))
         permission.users.add(self.user)
+        grant(self.user, ['view'], Branch, ChangeDiff)
 
     def test_the_author_is_the_caller_not_whoever_is_named(self):
         response = self.client.post(
@@ -100,6 +102,7 @@ class ChangeCommentOwnershipAPITest(APITestCase):
         permission = ObjectPermission.objects.create(name='comment', actions=['view', 'change'])
         permission.object_types.add(ContentType.objects.get_for_model(ChangeComment))
         permission.users.add(self.user)
+        grant(self.user, ['view'], Branch, ChangeDiff)
 
     def _patch(self, comment, data):
         return self.client.patch(
@@ -136,6 +139,33 @@ class ChangeCommentOwnershipAPITest(APITestCase):
         response = self._patch(self.theirs, {'resolved': True, 'text': 'Do not merge.'})
         self.assertEqual(response.status_code, status.HTTP_200_OK)
 
+    def test_an_own_comment_cannot_be_moved(self):
+        """
+        A new comment is refused on a closed request, so a move must not reach one either.
+        """
+        closed = ChangeRequest.objects.create(
+            branch=make_branch('comment-owner-closed', 'x'), title='Closed', requester=self.colleague
+        )
+        diff = make_diff(closed.branch)
+        closed.abandon()
+        moves = (
+            {'change_request': closed.pk, 'change_diff': diff.pk},
+            {'parent': self.theirs.pk},
+            {'change_diff': None},
+        )
+        for move in moves:
+            with self.subTest(sorted(move)):
+                response = self._patch(self.mine, move)
+                self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+                self.assertEqual(set(response.data), set(move))
+
+        same = {
+            'change_request': self.mine.change_request_id,
+            'change_diff': self.mine.change_diff_id,
+            'text': 'Edited',
+        }
+        self.assertEqual(self._patch(self.mine, same).status_code, status.HTTP_200_OK)
+
     def test_an_own_comment_can_be_rewritten(self):
         response = self._patch(self.mine, {'text': 'Edited'})
         self.assertEqual(response.status_code, status.HTTP_200_OK)
@@ -169,6 +199,7 @@ class ChangeCommentBranchScopeTest(APITestCase):
         permission = ObjectPermission.objects.create(name='comment', actions=['view', 'add'])
         permission.object_types.add(ContentType.objects.get_for_model(ChangeComment))
         permission.users.add(self.user)
+        grant(self.user, ['view'], Branch, ChangeDiff)
 
     def test_a_comment_on_its_own_branch_is_accepted(self):
         response = self.client.post(
@@ -221,6 +252,7 @@ class ChangeCommentThreadDepthTest(APITestCase):
         permission = ObjectPermission.objects.create(name='comment', actions=['view', 'add'])
         permission.object_types.add(ContentType.objects.get_for_model(ChangeComment))
         permission.users.add(self.user)
+        grant(self.user, ['view'], Branch, ChangeDiff)
 
     def test_a_reply_to_a_reply_joins_the_same_thread_over_the_api(self):
         response = self.client.post(

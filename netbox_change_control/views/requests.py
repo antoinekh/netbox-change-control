@@ -19,6 +19,7 @@ from netbox_change_control.permissions import (
     CHANGE_PERMISSION,
     MERGE_PERMISSION,
     REOPEN_PERMISSION,
+    may_view_diffs,
     restricted_or_404,
     save_if_permitted,
 )
@@ -79,6 +80,7 @@ class ChangeRequestView(generic.ObjectView):
             'reviews': reviews,
             'checks': checks,
             'conflicts': instance.conflicts,
+            'can_view_diffs': not instance.branch_deleted and may_view_diffs(request.user, instance.branch),
             'window_warning': instance.auto_merge_window_warning,
             'auto_merge_blocked': instance.auto_merge_blocked,
             'auto_merge_stopped': instance.auto_merge_stopped,
@@ -167,6 +169,8 @@ class SubmitReviewView(View):
         review = Review.objects.filter(change_request=change_request, reviewer=request.user).first() or Review(
             change_request=change_request, reviewer=request.user
         )
+        if review.pk:
+            review.snapshot()
         review.decision = form.cleaned_data['decision']
         review.comment = form.cleaned_data['comment']
         review.seen_change_time = form.cleaned_data['branch_state']

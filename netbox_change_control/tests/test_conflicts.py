@@ -107,11 +107,11 @@ class ConflictVisibilityTest(TestCase):
         self.cr.refresh_from_db()
         self.assertFalse(self.cr.has_conflicts)
 
-    def test_the_check_reports_a_conflict(self):
+    def test_the_check_reports_a_conflict_without_naming_the_object(self):
         diff = self._diff(conflicts=['device_type'])
         result = check_no_conflicts(self.cr)
         self.assertEqual(result.status, MergeCheckStatusChoices.FAILURE)
-        self.assertIn(diff.object_repr, result.summary)
+        self.assertNotIn(diff.object_repr, result.summary)
 
     def test_a_conflict_appearing_later_flips_the_stored_result(self):
         """

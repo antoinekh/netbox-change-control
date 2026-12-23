@@ -14,6 +14,7 @@ constraint and on one outside it.
 from django.test import Client
 from django.urls import reverse
 from django.utils import timezone
+from netbox_branching.models import Branch, ChangeDiff
 from users.models import ObjectPermission, User
 
 from netbox_change_control.choices import (
@@ -35,6 +36,7 @@ class ActionConstraintTest(ChangeControlTestCase):
         self.client = Client()
         self.client.force_login(self.me)
         grant(self.me, ['view'], ChangeRequest)
+        grant(self.me, ['view'], Branch, ChangeDiff)
         # The fixture request belongs to somebody else; this one is mine.
         self.mine = ChangeRequest.objects.create(
             branch=make_branch('constraint-mine', self._testMethodName), title='Mine', requester=self.me
@@ -166,8 +168,6 @@ class ActionConstraintTest(ChangeControlTestCase):
         self.assertTrue(reverse('plugins:netbox_change_control:changerequest_abandon', args=[self.mine.pk]) in mine)
 
     def test_the_merge_permission_is_read_for_this_branch(self):
-        from netbox_branching.models import Branch
-
         grant(self.me, ['merge'], Branch, constraints={'name': 'some-other-branch'})
         self.assertFalse(self.client.get(self.cr.get_absolute_url()).context['can_merge_perm'])
 

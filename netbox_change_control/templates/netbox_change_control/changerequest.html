@@ -51,11 +51,13 @@
         <div class="small">
           {% trans "Main has changed the same fields as this branch. Merging would discard those changes. Sync the branch to resolve." %}
         </div>
+        {% if can_view_diffs %}
         <div class="small mt-1">
           {% for diff in conflicts %}
             <span class="badge text-bg-red">{{ diff.object_repr }}: {{ diff.conflicts|join:", " }}</span>
           {% endfor %}
         </div>
+        {% endif %}
       </div>
       <a href="{% url 'plugins:netbox_change_control:changerequest_changes' pk=object.pk %}" class="btn btn-sm btn-outline-danger">
         {% trans "View changes" %}

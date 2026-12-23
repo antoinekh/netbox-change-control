@@ -206,15 +206,14 @@ class ThreadsResolvedCheckTest(CheckTestCase):
         result = check_threads_resolved(self.cr)
         self.assertEqual(result.status, MergeCheckStatusChoices.SUCCESS)
 
-    def test_fails_while_a_thread_is_open(self):
+    def test_fails_while_a_thread_is_open_without_naming_the_object(self):
         from netbox_change_control.checks import check_threads_resolved
 
-        self._thread()
+        thread = self._thread()
         result = check_threads_resolved(self.cr)
         self.assertEqual(result.status, MergeCheckStatusChoices.FAILURE)
-        # ChangeDiff.save() rewrites object_repr from the live object, so assert on the
-        # count rather than on a repr this test cannot control.
         self.assertIn('1 unresolved comment thread', result.summary)
+        self.assertNotIn(thread.change_label, result.summary)
 
     def test_passes_once_the_thread_is_resolved(self):
         from netbox_change_control.checks import check_threads_resolved
@@ -369,18 +368,6 @@ class ThreadsCheckAfterBranchDeletionTest(CheckTestCase):
             author=self.reviewer,
             text='Wait',
         )
-
-    def test_an_open_thread_is_named_by_its_stored_label(self):
-        """
-        The original point of this test: the summary comes from `change_label`, not from
-        reaching through `change_diff`, which is what used to record the check as errored.
-        """
-        comment = self._thread()
-
-        result = check_threads_resolved(self.cr)
-
-        self.assertEqual(result.status, MergeCheckStatusChoices.FAILURE)
-        self.assertIn(comment.change_label, result.summary)
 
     def test_it_skips_once_the_branch_is_gone(self):
         """

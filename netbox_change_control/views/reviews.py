@@ -5,7 +5,7 @@ from utilities.views import register_model_view
 from netbox_change_control import forms
 from netbox_change_control.choices import ReviewDecisionChoices
 from netbox_change_control.models import ChangeRequest, Review
-from netbox_change_control.permissions import ADD_REVIEW_PERMISSION, own_statements
+from netbox_change_control.permissions import ADD_REVIEW_PERMISSION, may_view_diffs, own_statements
 from netbox_change_control.policy import review_snapshot_time
 
 __all__ = (
@@ -66,6 +66,8 @@ def review_eligibility(request, change_request):
         )
     if not request.user.has_perm(ADD_REVIEW_PERMISSION):
         return False, _('You do not have permission to review change requests.')
+    if not may_view_diffs(request.user, change_request.branch):
+        return False, _('You do not have permission to view the changes in this branch, so you cannot review them.')
     return True, ''
 
 

@@ -5,10 +5,12 @@ These matter most for the check-reporting flow, which is how a CI pipeline talks
 plugin and is otherwise only covered by hand.
 """
 
+from django.db import transaction
 from django.urls import reverse
 from netbox_branching.models import Branch
 from rest_framework import status
 from users.models import ObjectPermission, User
+from utilities.exceptions import AbortRequest
 from utilities.testing import APITestCase
 
 from netbox_change_control.choices import ChangeRequestStatusChoices, MergeCheckStatusChoices, ReviewDecisionChoices
@@ -425,7 +427,7 @@ class FinishedRequestIsReadOnlyTest(ChangeControlAPITestCase):
 
         self.assertHttpStatus(response, status.HTTP_200_OK)
 
-    def test_its_reviews_cannot_be_added_or_rewritten(self):
+    def test_its_reviews_cannot_be_added_rewritten_or_deleted(self):
         cr = ChangeRequest.objects.create(
             branch=Branch.objects.create(name='finished-review'),
             title='T',
@@ -435,7 +437,7 @@ class FinishedRequestIsReadOnlyTest(ChangeControlAPITestCase):
         unreviewed = ChangeRequest.objects.create(
             branch=Branch.objects.create(name='finished-unreviewed'), title='T', requester=cr.requester
         )
-        self._grant(['view', 'add', 'change'], Review)
+        self._grant(['view', 'add', 'change', 'delete'], Review)
         reviews = reverse('plugins-api:netbox_change_control-api:review-list')
         own_review = reverse('plugins-api:netbox_change_control-api:review-detail', args=[review.pk])
 
@@ -452,3 +454,12 @@ class FinishedRequestIsReadOnlyTest(ChangeControlAPITestCase):
                 self.assertHttpStatus(response, status.HTTP_400_BAD_REQUEST)
                 review.refresh_from_db()
                 self.assertEqual(review.decision, ReviewDecisionChoices.APPROVE)
+            with self.subTest(status=finished, write='delete'):
+                response = self.client.delete(own_review, **self.header)
+                self.assertHttpStatus(response, status.HTTP_400_BAD_REQUEST)
+                with self.assertRaises(AbortRequest), transaction.atomic():
+                    cr.reviews.all().delete()
+                self.assertTrue(cr.reviews.exists())
+
+        cr.delete()
+        self.assertFalse(Review.objects.filter(pk=review.pk).exists())

@@ -1,16 +1,21 @@
 """
-Which change requests are being deleted, so the other receivers can leave them alone.
+Deletions: which change requests are being deleted, so the other receivers can leave them alone,
+and the reviews which stay because they are the record of a finished request.
 """
 
 from contextvars import ContextVar
 
+from django.db.models import QuerySet
 from django.db.models.signals import post_delete, pre_delete
 from django.dispatch import receiver
+from django.utils.translation import gettext_lazy as _
+from utilities.exceptions import AbortRequest
 
-from netbox_change_control.models import ChangeRequest
+from netbox_change_control.models import ChangeRequest, Review
 
 __all__ = (
     'is_being_deleted',
+    'keep_reviews_of_a_finished_request',
     'mark_change_request_deleting',
     'unmark_change_request_deleting',
 )
@@ -47,3 +52,20 @@ def mark_change_request_deleting(sender, instance, **kwargs):
 @receiver(post_delete, sender=ChangeRequest)
 def unmark_change_request_deleting(sender, instance, **kwargs):
     _deleting.set(_deleting.get() - {instance.pk})
+
+
+@receiver(pre_delete, sender=Review)
+def keep_reviews_of_a_finished_request(sender, instance, origin=None, **kwargs):
+    """
+    Refuse to delete a review of a finished request, whose reviews are the record of its decision.
+
+    Only a deletion asked for on the reviews: deleting the change request takes them along.
+    """
+    if (origin.model if isinstance(origin, QuerySet) else type(origin)) is not Review:
+        return
+    change_request = instance.change_request
+    if change_request.lock_status() and not change_request.is_open:
+        raise AbortRequest(
+            _('This change request is %(status)s, so its reviews are part of its record and cannot be deleted.')
+            % {'status': change_request.get_status_display().lower()}
+        )

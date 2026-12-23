@@ -77,8 +77,8 @@ class StaleCopyTest(ChangeControlTestCase):
 
     def test_a_stale_refresh_cannot_revive_an_abandoned_request(self):
         stale = self._stale()
-        self._stale().abandon()
         self._approve()
+        self._stale().abandon()
 
         refresh_status(stale)
 

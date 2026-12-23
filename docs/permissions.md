@@ -42,7 +42,7 @@ Everything else is derived: **Needs review**, **Approved** and **Rejected** foll
 | `netbox_change_control.view_review` | `view` | See who has reviewed a change request and what they said. |
 | `netbox_change_control.add_review` | `add` | Submit a review: approve, request changes, or comment. This is what separates a reviewer from everybody else. |
 | `netbox_change_control.change_review` | `change` | Edit a review. Only ever your **own**, whoever holds this. A superuser may edit any. |
-| `netbox_change_control.delete_review` | `delete` | Delete **any** review, unless constrained. See the warning above. |
+| `netbox_change_control.delete_review` | `delete` | Delete **any** review of an open change request, unless constrained. See the warning above. |
 
 Holding `add_review` is not enough on its own to advance a policy rule. The rule names groups and users, and only somebody it names can satisfy it. The permission decides whether you may act; the rule decides whether your approval counts.
 

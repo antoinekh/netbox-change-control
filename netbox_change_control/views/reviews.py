@@ -56,10 +56,8 @@ def review_eligibility(request, change_request):
     The reason is rendered in place of the review form, so a hidden form never leaves the
     user guessing why they cannot act.
     """
-    if not change_request.is_open:
-        return False, _('This change request is %(status)s, so it can no longer be reviewed.') % {
-            'status': change_request.get_status_display().lower()
-        }
+    if refusal := change_request.review_refusal:
+        return False, refusal
     if change_request.requester_id == request.user.pk:
         return False, _(
             'You opened this change request, so you cannot review it. Sign in as one of the '

@@ -1,10 +1,11 @@
 from core.choices import ObjectChangeActionChoices
 from django.core.exceptions import ValidationError
-from django.db import models
+from django.db import models, transaction
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from netbox.models import NetBoxModel, PrimaryModel
+from utilities.exceptions import AbortRequest
 
 from netbox_change_control.choices import (
     ChangeRequestPriorityChoices,
@@ -423,6 +424,17 @@ class ChangeRequest(PrimaryModel):
         return self.status in ChangeRequestStatusChoices.OPEN
 
     @property
+    def review_refusal(self):
+        """
+        Why this request takes no new or edited review, or None while it is open.
+        """
+        if self.is_open:
+            return None
+        return _('This change request is %(status)s, so it can no longer be reviewed.') % {
+            'status': self.get_status_display().lower()
+        }
+
+    @property
     def policies_follow_branch(self):
         """
         Whether the attached policies are kept matched to what the branch touches.
@@ -827,7 +839,12 @@ class Review(NetBoxModel):
             if 'update_fields' in kwargs and kwargs['update_fields'] is not None:
                 kwargs['update_fields'] = {*kwargs['update_fields'], 'branch_change_time'}
 
-        super().save(*args, **kwargs)
+        with transaction.atomic():
+            # clean() read the status without the lock, so the request may have finished since.
+            if self.change_request_id and self.change_request.lock_status():
+                if refusal := self.change_request.review_refusal:
+                    raise AbortRequest(refusal)
+            super().save(*args, **kwargs)
         self._loaded_decision = self.decision
 
     @property
@@ -848,11 +865,8 @@ class Review(NetBoxModel):
         from netbox_change_control.policy import last_change_time
 
         super().clean()
-        if self.change_request_id and not self.change_request.is_open:
-            raise ValidationError(
-                _('This change request is %(status)s, so it can no longer be reviewed.')
-                % {'status': self.change_request.get_status_display().lower()}
-            )
+        if self.change_request_id and (refusal := self.change_request.review_refusal):
+            raise ValidationError(refusal)
         if self.decision == ReviewDecisionChoices.REJECT and not self.comment:
             raise ValidationError({'comment': _('A comment is required when requesting changes.')})
         if self.change_request_id and self.reviewer_id:

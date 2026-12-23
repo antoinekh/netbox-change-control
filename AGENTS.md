@@ -35,7 +35,7 @@ Every field or flag that moves through states is a state machine, and it is writ
 - Ask for a target state, never a toggle: a form or an API call names the state it wants, so a double click or a stale page cannot undo it.
 - Give every state an exit. Refuse impossible combinations of fields in `clean()`, and repair old rows with a data migration.
 - Keep each rule in one function, and update the transition table in `docs/change-requests.md` in the same commit as the code.
-- A finished request (Completed, Abandoned) is a record: its `RECORD_FIELDS`, check results and policies stay as they ended.
+- A finished request (Completed, Abandoned) is a record: its `RECORD_FIELDS`, reviews, check results and policies stay as they ended.
 
 ## Tests
 

@@ -380,11 +380,11 @@ class EmptyBranchApprovalTest(BranchClockTestCase):
         """
         A request whose branch is gone is a record only, with nothing left to change.
         """
-        self.branch.delete()
-        self.cr.refresh_from_db()
-
         review = self._approve()
-        self.assertIsNone(review.branch_change_time)
+        self.branch.delete()
+
+        review = Review.objects.get(pk=review.pk)
+        self.assertIsNone(review.change_request.branch)
         self.assertFalse(review.is_stale)
 
     def test_the_migration_gives_a_branch_state_to_old_reviews(self):

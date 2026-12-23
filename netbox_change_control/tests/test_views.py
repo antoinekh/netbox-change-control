@@ -4,6 +4,7 @@ Tests for the review submission view.
 
 import re
 from datetime import timedelta
+from unittest.mock import patch
 
 from django.test import RequestFactory, TestCase
 from django.urls import reverse
@@ -71,6 +72,25 @@ class SubmitReviewTest(ChangeControlTestCase):
         self.assertEqual(review.comment, 'looks good')
         self.cr.refresh_from_db()
         self.assertEqual(self.cr.status, ChangeRequestStatusChoices.APPROVED)
+
+    def test_a_request_finished_after_the_validation_takes_no_review(self):
+        validate = Review.full_clean
+
+        def abandon_after_validation(review, *args, **kwargs):
+            validate(review, *args, **kwargs)
+            # The form also validates a review of its own, which has no reviewer yet.
+            if review.reviewer_id:
+                ChangeRequest.objects.get(pk=self.cr.pk).abandon()
+
+        with patch.object(Review, 'full_clean', abandon_after_validation):
+            self._post(ReviewDecisionChoices.APPROVE, 'too late')
+        self.assertFalse(self.cr.reviews.exists())
+
+        self.cr.reopen()
+        self._post(ReviewDecisionChoices.APPROVE, 'in time')
+        with patch.object(Review, 'full_clean', abandon_after_validation):
+            self._post(ReviewDecisionChoices.REJECT, 'too late')
+        self.assertEqual(self.cr.reviews.get().comment, 'in time')
 
     def test_a_failed_first_submission_creates_nothing(self):
         self._post(ReviewDecisionChoices.REJECT, '')
